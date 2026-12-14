@@ -72,6 +72,15 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 ## Auth
 
-None in phase 1. The API and UI run locally or on a trusted network, and every request acts as one local user
-(`local`), which is recorded as the author of drafts, publishes and approvals. Roles and consuming-system tokens
-come later (open question #7). Okta is used only for the platform's own calls to the model proxy (0003).
+The platform does not include an auth module. Authentication is Okta and is handled outside the API:
+
+- **UI:** signs people in with Okta and sends the Okta token on every API call. This waits for the UI's Okta
+  application details (open question #7). Until then the UI has no sign-in.
+- **API:** runs behind the company's auth layer, which verifies the Okta token, both from the UI and from
+  consuming systems, before a request reaches the API. The API checks no tokens itself and is never exposed
+  without that layer.
+- **Who did it:** the API records the acting user on drafts, publishes, approvals and feedback. In phase 1 that is
+  the one seeded user `local`. Once the auth layer is in place, the user comes from the identity it passes on
+  (a header or claim, still to be confirmed).
+- No roles in phase 1. Okta is also used for the platform's own calls to the model proxy, which is separate
+  (0003).

@@ -32,7 +32,7 @@ Recorded in [decisions/0013](decisions/0013-deferred-from-spec-v2.md) with the r
 - Reflection model call after runs.
 - App-shared memory and promotion across applications.
 - A2A serving, AgentCore deployment, overlays.
-- Multi-tenancy, authentication and roles (phase 1 runs as one local user on a trusted network).
+- Multi-tenancy and roles. An auth module: authentication is Okta, done by the UI and by the auth layer in front of the API.
 - Real PHI. Development uses synthetic data only.
 
 ## Users
