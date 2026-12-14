@@ -16,4 +16,6 @@ relevant doc (and a decision record if it is a design choice) and delete it here
 | 10 | Retention of runs, events and blobs. | Keep everything in phase 1; at least the longest feedback window. | Runs |
 | 11 | Agent version numbering: semver proposed by the UI, or plain integers like skills? | Semver; major on breaking contract change. | Agents |
 | 12 | A second, later outcome signal (e.g. appeal won or lost weeks after the coder's answer)? | Not modelled; feedback revisions can carry it later if needed. | Memory, feedback |
-| 13 | Where does the reference application's synthetic eval set (~30 cases) come from? | We generate synthetic records and gold answers, reviewed by a senior coder. | Slice 8 |
+| 13 | Where does the reference application's synthetic eval set (~30 cases) come from? Who reviews it? | We generate synthetic records and gold answers, reviewed by a senior coder. | Slice 8 |
+| 14 | CPT codes for the service agent: CPT is licensed by the AMA. Does the company hold a licence we may use? | Public code sets only (ICD-10-CM, HCPCS Level II, NDC); services use HCPCS and clearly fake placeholder codes. | Slice 8 |
+| 15 | Which proxy model runs the reference agents, and the LiteLLM proxy and Okta values? | Fake mode; parts 1 and 2 of slice 8 only ([roadmap](roadmap.md#slice-8-plan)). | Slice 8, models |
