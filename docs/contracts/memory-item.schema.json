@@ -48,6 +48,16 @@
     "updated_at": { "$ref": "common.schema.json#/$defs/timestamp" },
     "expires_at": { "$ref": "common.schema.json#/$defs/timestamp" }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "episode" } } },
+      "then": { "properties": { "body": { "$ref": "#/$defs/episode_body" } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "correction" } } },
+      "then": { "properties": { "body": { "$ref": "#/$defs/correction_body" } } }
+    }
+  ],
   "$defs": {
     "episode_body": {
       "type": "object",

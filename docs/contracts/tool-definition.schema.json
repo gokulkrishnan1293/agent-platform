@@ -7,7 +7,7 @@
   "required": ["name", "version", "description", "input_schema", "output_schema", "code_hash", "status"],
   "additionalProperties": false,
   "properties": {
-    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "name": { "$ref": "common.schema.json#/$defs/tool_name" },
     "version": { "$ref": "common.schema.json#/$defs/semver" },
     "description": { "type": "string", "minLength": 10, "description": "Written for the model: what it returns and when to use it." },
     "tags": { "type": "array", "items": { "type": "string" } },

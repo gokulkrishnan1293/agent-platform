@@ -4,6 +4,7 @@
   "title": "Common definitions",
   "$defs": {
     "slug": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$", "maxLength": 80 },
+    "tool_name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 80, "description": "Tool names have no dots: they are also the function names the model calls." },
     "id": { "type": "string", "pattern": "^[a-z]{2,4}_[0-9A-HJKMNP-TV-Z]{26}$" },
     "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
     "major_or_semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)(\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*))?$" },
@@ -16,14 +17,16 @@
       "pattern": "^\\$(input|steps\\.[a-z][a-z0-9_]*|item|index)(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
     },
     "value_or_reference": {
-      "description": "A literal value, or a string starting with $ that is a reference."
+      "description": "A literal value, or a string starting with $ that is a reference. A literal string cannot start with $.",
+      "if": { "type": "string", "pattern": "^\\$" },
+      "then": { "$ref": "#/$defs/reference" }
     },
     "tool_ref": {
       "type": "object",
       "required": ["name", "version"],
       "additionalProperties": false,
       "properties": {
-        "name": { "$ref": "#/$defs/slug" },
+        "name": { "$ref": "#/$defs/tool_name" },
         "version": { "$ref": "#/$defs/major_or_semver", "description": "Major in drafts; exact semver in published versions." }
       }
     },

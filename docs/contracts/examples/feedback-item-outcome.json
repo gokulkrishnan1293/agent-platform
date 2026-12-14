@@ -1,0 +1,7 @@
+{
+  "collection": "diagnoses",
+  "item_id": "itm_01JF3H9A1B2C3D4E5F6G7H8J9K",
+  "outcome": "corrected",
+  "changed_fields": ["code"],
+  "final_value": { "code": "R07.9", "code_system": "ICD-10-CM" }
+}

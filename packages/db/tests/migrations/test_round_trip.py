@@ -1,0 +1,44 @@
+"""Migrations apply, reverse and re-apply cleanly, and leave the database matching the models."""
+
+from typing import Any
+
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import inspect
+
+from platform_db import Base
+
+REGISTRY_TABLES = {
+    "users",
+    "tools",
+    "skills",
+    "skill_versions",
+    "agents",
+    "agent_drafts",
+    "agent_versions",
+    "agent_version_tools",
+    "agent_version_skills",
+}
+
+pytestmark = pytest.mark.db
+
+
+def _tables(migrate: Any) -> set[str]:
+    return set(inspect(migrate.engine).get_table_names()) - {"alembic_version"}
+
+
+def test_upgrade_downgrade_upgrade(migrate: Any) -> None:
+    migrate.to("head")
+    assert _tables(migrate) == REGISTRY_TABLES
+    migrate.to("0000", down=True)
+    assert _tables(migrate) == set()
+    migrate.to("head")
+    assert _tables(migrate) == REGISTRY_TABLES
+
+
+def test_models_match_migrated_database(migrate: Any) -> None:
+    migrate.to("head")
+    with migrate.engine.connect() as conn:
+        diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+    assert diff == []

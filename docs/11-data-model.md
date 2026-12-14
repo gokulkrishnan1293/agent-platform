@@ -4,17 +4,33 @@ Managed by Alembic in `packages/db`. Every change is a migration; no manual DDL.
 ULID (`agt_01J…`). Timestamps are `timestamptz`. JSON columns are `jsonb`. "Immutable" means the API and repositories
 refuse updates; a trigger enforces it for published rows.
 
+## Ids
+
+`<prefix>_<ulid>`: a 2–4 letter prefix naming the type, then a 26-character ULID (Crockford base32), so ids sort by
+creation time. `platform_core.ids` generates them.
+
+| Prefix | Type | Prefix | Type | Prefix | Type |
+|---|---|---|---|---|---|
+| `agt` | agent | `run` | run | `fbk` | feedback |
+| `agv` | agent version | `evt` | run event | `evs` | eval set |
+| `skl` | skill | `itm` | run item | `evc` | eval case |
+| `skv` | skill version | `ses` | session | `evr` | eval run |
+| `app` | application | `job` | job | `mem` | memory item |
+| `usr` | user | `blb` | blob | `doc` | document |
+
+The seeded phase-1 user is the exception: its id is `local`.
+
 ## Registry
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `tools` | `name`, `version`, `description`, `tags[]`, `side_effects`, `input_schema`, `output_schema`, `code_hash`, `status`, `synced_at` | PK (`name`, `version`). Written only by registry sync. |
+| `tools` | `name`, `version`, `description`, `tags[]`, `side_effects`, `input_schema`, `output_schema`, `code_hash`, `status`, `synced_at` | PK (`name`, `version`). Written only by registry sync. Rows are never deleted: a tool gone from code becomes `missing`. |
 | `skills` | `id`, `name` (unique), `description`, `owner`, `created_at` | |
-| `skill_versions` | `id`, `skill_id`, `version` (int), `status` (`draft`/`published`), `body`, `sha256`, `note`, `created_by`, `created_at`, `published_at` | Unique (`skill_id`, `version`); at most one draft per skill. Published rows immutable. |
+| `skill_versions` | `id`, `skill_id`, `version` (int), `status` (`draft`/`published`), `body`, `sha256`, `note`, `created_by`, `created_at`, `published_at` | Unique (`skill_id`, `version`); at most one draft per skill (partial unique index). Published rows can be neither updated nor deleted (trigger). |
 | `agents` | `id`, `name` (unique), `description`, `owner`, `created_at`, `archived_at` | |
 | `agent_drafts` | `agent_id` (PK), `definition`, `definition_hash`, `updated_by`, `updated_at`, `validation` | One per agent. |
-| `agent_versions` | `id`, `agent_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `gate_eval_run_id` | Unique (`agent_id`, `version`). `definition` immutable. Tool versions resolved inside `definition`. |
-| `agent_version_tools` | `agent_version_id`, `tool_name`, `tool_version` | Derived at publish; answers "which agents use this tool". |
+| `agent_versions` | `id`, `agent_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `gate_eval_run_id` | Unique (`agent_id`, `version`). Only `status` may change; any other update, and any delete, is refused (trigger). Tool versions resolved inside `definition`. `gate_eval_run_id` gets its foreign key in `0003_evals`. |
+| `agent_version_tools` | `agent_version_id`, `tool_name`, `tool_version` | Derived at publish; answers "which agents use this tool". FK to `tools`. |
 | `agent_version_skills` | `agent_version_id`, `skill_version_id` | Derived at publish. |
 
 ## Applications

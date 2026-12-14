@@ -47,6 +47,7 @@
     "step": {
       "type": "object",
       "required": ["id", "type"],
+      "unevaluatedProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
         "type": { "enum": ["tool", "agent"] },
