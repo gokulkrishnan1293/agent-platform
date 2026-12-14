@@ -70,7 +70,8 @@
         "args": { "type": "object", "description": "Inline when small; otherwise in the event blob." },
         "result_summary": { "type": "string" },
         "status": { "enum": ["ok", "error"] },
-        "error": { "type": "string" }
+        "error": { "type": "string" },
+        "duration_ms": { "type": "integer", "minimum": 0 }
       }
     },
     "memory_read": {

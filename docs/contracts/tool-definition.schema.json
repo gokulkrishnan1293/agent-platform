@@ -16,6 +16,7 @@
     "output_schema": { "$ref": "common.schema.json#/$defs/json_schema" },
     "code_hash": { "$ref": "common.schema.json#/$defs/sha256" },
     "status": { "enum": ["active", "deprecated", "missing"] },
+    "code_changed_at": { "$ref": "common.schema.json#/$defs/timestamp", "description": "Set when sync saw a different code_hash for this same name@version (code edited without a version bump)." },
     "synced_at": { "$ref": "common.schema.json#/$defs/timestamp" }
   }
 }

@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 
 import { ComingInSlice, StudioPage } from '../features/studio';
+import { ToolsPage } from '../features/tools';
 import { Shell } from './shell/Shell';
 
 const agentStudio = [
@@ -21,7 +22,7 @@ export const routes: RouteObject[] = [
         element: <StudioPage title="Agent Studio" segments={agentStudio} />,
         children: [
           { path: 'agents', element: <ComingInSlice area="Agents" slice={3} /> },
-          { path: 'tools', element: <ComingInSlice area="Tools" slice={2} /> },
+          { path: 'tools', element: <ToolsPage /> },
         ],
       },
       {

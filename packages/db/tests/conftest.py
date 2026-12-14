@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session
 
 from platform_db import alembic_config, get_engine
 
@@ -42,3 +43,11 @@ class Migrate:
             config = alembic_config()
             config.attributes["connection"] = conn
             (command.downgrade if down else command.upgrade)(config, revision)
+
+
+@pytest.fixture
+def db(migrate: Migrate) -> Iterator[Session]:
+    """A session on a scratch database migrated to head."""
+    migrate.to("head")
+    with Session(migrate.engine) as session:
+        yield session

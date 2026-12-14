@@ -44,6 +44,7 @@ class ToolCallData(OpenContract):
     result_summary: str | None = None
     status: Literal["ok", "error"]
     error: str | None = None
+    duration_ms: NonNegative | None = None
 
 
 class MemoryReadItem(OpenContract):

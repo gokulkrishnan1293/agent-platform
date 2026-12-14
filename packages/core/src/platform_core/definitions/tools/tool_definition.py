@@ -18,4 +18,6 @@ class ToolDefinition(Contract):
     output_schema: JsonSchema
     code_hash: Sha256
     status: Literal["active", "deprecated", "missing"]
+    code_changed_at: Timestamp | None = None
+    """Set when sync saw a different code_hash for this same name@version (edited without a bump)."""
     synced_at: Timestamp | None = None

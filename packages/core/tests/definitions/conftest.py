@@ -27,6 +27,7 @@ MANIFEST: dict[str, tuple[str, type[Contract]]] = {
     "tool-read-page-map": ("tool-definition.schema.json", ToolDefinition),
     "skill-version": ("skill-version.schema.json", SkillVersion),
     "run": ("run.schema.json", Run),
+    "run-tool-test": ("run.schema.json", Run),
     "run-event-model-call": ("run-event.schema.json", RunEvent),
     "memory-correction": ("memory-item.schema.json", MemoryItem),
     "memory-episode": ("memory-item.schema.json", MemoryItem),

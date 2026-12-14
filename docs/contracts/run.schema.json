@@ -3,11 +3,21 @@
   "$id": "run.schema.json",
   "title": "Run",
   "type": "object",
-  "required": ["id", "agent", "definition_hash", "mode", "memory_mode", "status", "input"],
+  "required": ["id", "mode", "memory_mode", "status", "input"],
   "additionalProperties": false,
+  "if": { "properties": { "mode": { "const": "tool_test" } } },
+  "then": { "required": ["tool"], "not": { "required": ["agent"] } },
+  "else": { "required": ["agent", "definition_hash"], "not": { "required": ["tool"] } },
   "properties": {
     "id": { "$ref": "common.schema.json#/$defs/id" },
     "agent": { "$ref": "common.schema.json#/$defs/slug" },
+    "tool": {
+      "type": "object",
+      "description": "The tool a tool_test run called, at its exact version; only on tool_test runs.",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "$ref": "common.schema.json#/$defs/tool_name" }, "version": { "$ref": "common.schema.json#/$defs/semver" } }
+    },
     "agent_version": { "oneOf": [ { "$ref": "common.schema.json#/$defs/semver" }, { "const": "draft" } ] },
     "definition_hash": { "$ref": "common.schema.json#/$defs/sha256" },
     "mode": { "enum": ["playground", "application", "eval", "tool_test"] },

@@ -10,7 +10,8 @@ A run is one execution of one agent version (or draft snapshot) on one input.
 | Field | Meaning |
 |---|---|
 | `id` | `run_<ulid>` |
-| `agent`, `agent_version`, `definition_hash` | What ran |
+| `agent`, `agent_version`, `definition_hash` | What ran (agent runs) |
+| `tool` | What ran (`tool_test` runs): `{name, version}` |
 | `mode` | `playground`, `application`, `eval`, `tool_test` |
 | `application_id` | For application runs |
 | `case_key` | The consuming system's key for the case (application runs), used by feedback |
@@ -21,7 +22,13 @@ A run is one execution of one agent version (or draft snapshot) on one input.
 | `usage` | Tokens in/out, model calls, tool calls, duration |
 | `session_id` | Playground session, for grouping runs in the UI |
 
-Run status changes only through the worker, except `cancelled` (API sets a flag; the worker stops at the next node).
+Run status changes only through the worker, except `cancelled` (API sets a flag; the worker stops at the next node)
+and `tool_test` runs.
+
+**`tool_test` runs** ("Try it" in the Tools catalog) name a `tool` (exact version) instead of an agent and have no
+`definition_hash`. The API creates and finishes them itself, in one request: `run_started`, one `tool_call`
+(`called_by: step`), `run_finished`. Memory mode is `off`. They show in the tool's recent calls and the runs list,
+and count in the catalog's tool metrics.
 
 ## Jobs
 

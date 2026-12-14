@@ -2,7 +2,10 @@
 name = "platform-tools"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["platform-core"]
+dependencies = [
+    "platform-core",
+    "pypdf>=5.1",
+]
 
 [build-system]
 requires = ["hatchling"]

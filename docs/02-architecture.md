@@ -23,13 +23,16 @@
                 │                                 → LiteLLM proxy (the only route to any model)
 ```
 
-- The **API** never runs agents. It validates, writes rows, enqueues jobs and streams events.
+- The **API** never runs agents. It validates, writes rows, enqueues jobs and streams events. The one thing it runs
+  itself is a tool test ("Try it"): a single deterministic tool call under its deadline
+  ([04-tools.md](04-tools.md#registry-and-sync)).
 - The **worker** runs every job kind: `run`, `feedback`, `eval`, `promotion`, `maintenance`. Several workers can run
   side by side; the job queue makes that safe.
 - **Postgres** is the only stateful service. LangGraph checkpoints use `langgraph-checkpoint-postgres` in the same
   database, so a worker that dies mid-run is resumed by another from the last checkpoint.
 - **Blob storage** holds files and large payloads (uploaded documents, page images, big tool results). Rows hold a
-  reference and a checksum. Local directory in development, S3 later, behind one interface.
+  reference and a checksum. Local directory in development, S3 later, behind one interface
+  ([04-tools.md](04-tools.md#storage)).
 
 ## Tech stack
 
@@ -102,7 +105,7 @@ agent-platform/
 
 Each package has its own `pyproject.toml`, version and tests, so it can be built, tested and released on its own.
 Inside each package, code is grouped by area in small files; see [13-code-conventions.md](13-code-conventions.md).
-Dependency direction is one way: `tools → core`, `db → core`, `api → core, db`, `worker → core, db, tools`.
+Dependency direction is one way: `tools → core`, `db → core`, `api → core, db, tools`, `worker → core, db, tools`.
 `core` depends on nothing in this repo.
 
 ## Local development

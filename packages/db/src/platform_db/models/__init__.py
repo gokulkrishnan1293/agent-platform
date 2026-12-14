@@ -5,6 +5,12 @@ from platform_db.models.agent_draft import AgentDraft
 from platform_db.models.agent_version import AgentVersion
 from platform_db.models.agent_version_links import AgentVersionSkill, AgentVersionTool
 from platform_db.models.base import Base
+from platform_db.models.blob import Blob
+from platform_db.models.job import Job
+from platform_db.models.playground_session import PlaygroundSession
+from platform_db.models.run import Run
+from platform_db.models.run_event import RunEvent
+from platform_db.models.run_item import RunItem
 from platform_db.models.skill import Skill
 from platform_db.models.skill_version import SkillVersion
 from platform_db.models.tool import Tool
@@ -17,6 +23,12 @@ __all__ = [
     "AgentVersionSkill",
     "AgentVersionTool",
     "Base",
+    "Blob",
+    "Job",
+    "PlaygroundSession",
+    "Run",
+    "RunEvent",
+    "RunItem",
     "Skill",
     "SkillVersion",
     "Tool",

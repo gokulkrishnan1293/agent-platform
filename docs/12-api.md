@@ -9,8 +9,9 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | Method | Path | Does |
 |---|---|---|
 | GET | `/models` | Models the LiteLLM proxy lists (cached 5 min); `available: false` with a reason if the proxy can't be reached |
-| GET | `/tools` · `/tools/{name}` | Catalog; versions and usage |
-| POST | `/tools/{name}/{version}/test` | "Try it": runs the tool as a `tool_test` run |
+| GET | `/tools` | Catalog: one row per tool name, its versions, tags, status, agents using it, calls in 7 days, p50 duration, error rate, `degraded` |
+| GET | `/tools/{name}` | Every version with schemas, `code_hash`, `code_changed_at`, agents using it, and the last 20 calls |
+| POST | `/tools/{name}/{version}/test` | "Try it": body `{input}`; runs the tool as a `tool_test` run in the request → `200 {run_id, status, output, error, duration_ms}` (an exception to "long work returns 202": tool calls are short) |
 | GET, POST | `/skills` | List, create |
 | GET | `/skills/{name}/versions` · `/skills/{name}/versions/{v}` | Versions, one version |
 | PUT | `/skills/{name}/draft` | Save the draft body |
@@ -34,7 +35,7 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET | `/runs/{id}/events` | SSE stream; `?after=seq` for paged reads |
 | POST | `/runs/{id}/cancel` | Cancel |
 | POST | `/sessions` · `DELETE /sessions/{id}` | Playground sessions |
-| POST | `/blobs` | Upload a file → blob reference for use in an input |
+| POST | `/blobs` | Upload a file (multipart, field `file`) → `201` blob reference `{blob_id, sha256, mime, size}` for use in an input |
 
 ## Memory
 

@@ -24,7 +24,7 @@ The seeded phase-1 user is the exception: its id is `local`.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `tools` | `name`, `version`, `description`, `tags[]`, `side_effects`, `input_schema`, `output_schema`, `code_hash`, `status`, `synced_at` | PK (`name`, `version`). Written only by registry sync. Rows are never deleted: a tool gone from code becomes `missing`. |
+| `tools` | `name`, `version`, `description`, `tags[]`, `side_effects`, `input_schema`, `output_schema`, `code_hash`, `status`, `code_changed_at`, `synced_at` | PK (`name`, `version`). Written only by registry sync. Rows are never deleted: a tool gone from code becomes `missing`. |
 | `skills` | `id`, `name` (unique), `description`, `owner`, `created_at` | |
 | `skill_versions` | `id`, `skill_id`, `version` (int), `status` (`draft`/`published`), `body`, `sha256`, `note`, `created_by`, `created_at`, `published_at` | Unique (`skill_id`, `version`); at most one draft per skill (partial unique index). Published rows can be neither updated nor deleted (trigger). |
 | `agents` | `id`, `name` (unique), `description`, `owner`, `created_at`, `archived_at` | |
@@ -44,9 +44,9 @@ The seeded phase-1 user is the exception: its id is `local`.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `runs` | `id`, `agent_id`, `agent_version_id` (null for draft), `definition_hash`, `definition_snapshot` (draft runs), `mode`, `application_id`, `case_key`, `session_id`, `memory_mode`, `input`, `output`, `status`, `error`, `usage`, `created_by`, `queued_at`, `started_at`, `ended_at` | Index (`application_id`, `case_key`, `ended_at`). |
+| `runs` | `id`, `agent_id` (null for `tool_test`), `tool_name`, `tool_version` (`tool_test` only; FK to `tools`), `agent_version_id` (null for draft), `definition_hash`, `definition_snapshot` (draft runs), `mode`, `application_id`, `case_key`, `session_id`, `memory_mode`, `input`, `output`, `status`, `error`, `usage`, `created_by`, `queued_at`, `started_at`, `ended_at` | Index (`application_id`, `case_key`, `ended_at`). A check requires an agent or a tool, by mode. |
 | `run_items` | `run_id`, `item_id`, `collection`, `index`, `producer_step`, `item_index`, `memory_used[]` | One row per output item; written by `validate_output`. |
-| `run_events` | `id`, `run_id`, `seq`, `parent_id`, `step_id`, `item_index`, `kind`, `ts`, `data`, `blob_ref`, `blob_sha256` | Unique (`run_id`, `seq`). Partition by month later. |
+| `run_events` | `id`, `run_id`, `seq`, `parent_id`, `step_id`, `item_index`, `kind`, `ts`, `duration_ms`, `data`, `blob_ref`, `blob_sha256` | Unique (`run_id`, `seq`). Index on (`data->>'tool'`, `ts`) for `tool_call` events (catalog metrics). Partition by month later. |
 | `sessions` | `id`, `agent_id`, `created_by`, `started_at`, `ended_at` | Playground sessions. |
 | `jobs` | `id`, `kind`, `payload`, `status`, `attempts`, `max_attempts`, `run_after`, `locked_by`, `locked_until`, `last_error`, `created_at` | Index (`status`, `run_after`). |
 | `blobs` | `id`, `uri`, `sha256`, `size`, `mime`, `created_at`, `ref_count` | Files and large payloads. |
@@ -83,7 +83,8 @@ There is no authentication in phase 1 ([12-api.md](12-api.md#auth)).
 ## First migrations
 
 1. `0001_registry`: `users`, `tools`, `skills`, `skill_versions`, `agents`, `agent_drafts`, `agent_versions`, link tables.
-2. `0002_runs`: `sessions`, `runs`, `run_items`, `run_events`, `jobs`, `blobs`.
+2. `0002_runs`: `sessions`, `runs`, `run_items`, `run_events`, `jobs`, `blobs`; `tools.code_changed_at`. Arrives in
+   slice 2, for `tool_test` runs and uploads.
 3. `0003_evals`: eval tables.
 4. `0004_memory`: `memories`, `episodes`, `memory_reviews`.
 5. `0005_applications_feedback`: `applications`, `application_agents`, `feedback`, `feedback_items`.

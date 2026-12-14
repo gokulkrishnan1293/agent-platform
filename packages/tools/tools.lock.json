@@ -1,0 +1,14 @@
+{
+  "read_page@1.0.0": {
+    "input_schema": "9219d1e3432060ff5cebf8c94975bfc4c92df0b93b0878f31e7a7f37f4d2eca4",
+    "output_schema": "494ace37ce66be6296ee7864d921c46cb066566c68ab667f1c925454fdeb71f4"
+  },
+  "read_page_map@1.0.0": {
+    "input_schema": "9785940ca038a076bd891f6b7d549278bcd44f648cd1073ef8ef09efdd52f93b",
+    "output_schema": "2ded22013abc25b8bcc574da01f8496c8191680fa5f4478c4b733413d7a10e77"
+  },
+  "split_document@1.0.0": {
+    "input_schema": "d8e8b9d6c145c41e0dcfe177675fd9ad60385301c6692ac4aafe3678c30b480a",
+    "output_schema": "11146ac15d93435c63e4c48473623d5e2ebe818800f7cc0f0564f4f1a62f1c75"
+  }
+}

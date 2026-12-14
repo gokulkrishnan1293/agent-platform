@@ -2,7 +2,14 @@
 name = "platform-api"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["platform-core", "platform-db", "fastapi>=0.115", "uvicorn[standard]>=0.32"]
+dependencies = [
+    "platform-core",
+    "platform-db",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "platform-tools",
+    "python-multipart>=0.0.18",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -14,3 +21,4 @@ packages = ["src/platform_api"]
 [tool.uv.sources]
 platform-core = { workspace = true }
 platform-db = { workspace = true }
+platform-tools = { workspace = true }

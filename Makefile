@@ -1,5 +1,5 @@
 # Developer entry points. Needs uv, Node 20+ with npm, and Docker.
-.PHONY: setup db-up db-down migrate dev api worker web lint lint-size lint-py lint-web fmt test test-py test-web
+.PHONY: setup db-up db-down migrate dev api worker web lint lint-size lint-py lint-web fmt test test-py test-web tools-lock sample
 
 COMPOSE := docker compose -f deploy/docker-compose.yml
 ALEMBIC := uv run alembic -c packages/db/alembic.ini
@@ -47,6 +47,14 @@ fmt:
 	uv run ruff check --fix .
 	uv run ruff format .
 	cd web && npm run format
+
+# After adding a tool version: record its schemas (refuses changed schemas on an existing version).
+tools-lock:
+	uv run python scripts/lock_tools.py
+
+# Rebuild the synthetic sample PDF from data/samples/er-record-sample.json.
+sample:
+	uv run python scripts/make_sample_document.py
 
 test: test-py test-web
 

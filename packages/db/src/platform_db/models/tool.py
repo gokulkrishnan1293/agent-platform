@@ -26,4 +26,6 @@ class Tool(Base):
     output_schema: Mapped[dict[str, Any]] = mapped_column(JSONB)
     code_hash: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
+    code_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """Set when sync saw a different code_hash for this same name@version."""
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

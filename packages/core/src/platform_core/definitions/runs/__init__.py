@@ -7,7 +7,7 @@ from platform_core.definitions.runs.event_data import (
     ModelCallData,
     ToolCallData,
 )
-from platform_core.definitions.runs.run import MemoryMode, Run, RunError, RunMode, RunStatus
+from platform_core.definitions.runs.run import MemoryMode, Run, RunError, RunMode, RunStatus, RunTool
 from platform_core.definitions.runs.run_event import EventKind, RunEvent
 from platform_core.definitions.runs.run_item import RunItem
 
@@ -24,5 +24,6 @@ __all__ = [
     "RunItem",
     "RunMode",
     "RunStatus",
+    "RunTool",
     "ToolCallData",
 ]
