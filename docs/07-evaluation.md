@@ -106,7 +106,9 @@ archived when it starts.
 all `queued`. Only `concurrency` of them (default 4, set per request) have a run job at a time. When a case run
 finishes, the worker queues an `eval` job in the same transaction. That job scores the case, writes its
 `eval_results` row and gives the next waiting case its run job. The last one writes the summary and marks the eval run
-`succeeded`. Memory mode `frozen` is refused until memory exists (slice 6).
+`succeeded`. With memory `frozen` the eval run snapshots the scope when it starts
+([06-memory.md](06-memory.md#frozen-snapshots)); in slice 6 the only scope is the agent's playground. The gate counts
+only eval runs with memory `off`.
 
 **The gate in detail.** The gating eval run is the newest succeeded eval run on the gate's eval set whose
 `definition_hash` equals the draft's. Each `min` entry must be met. `no_worse_than_published` compares the same
@@ -117,4 +119,5 @@ version stores no `gate_eval_run_id`. A gated one stores the run it passed on.
 ## Memory on vs off
 
 The improvement claim is measured by running the same eval set on the same version twice: memory `off`, and memory
-`frozen` with an application's scope snapshot. The difference is reported per metric.
+`frozen` with a scope snapshot (the playground's, or from slice 7 an application's). The difference is reported per
+metric.

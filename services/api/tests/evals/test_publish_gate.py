@@ -65,7 +65,6 @@ def test_version_runs_set_the_baseline(client):
     eval_run(client, eval_set["id"])
     gate = client.get("/agents/sample.coder/gate").json()
     assert not gate["passed"] and gate["baseline_version"] == "1.0.0" and gate["rows"][0]["baseline"] == 1.0
-    assert (
-        client.post("/eval-runs", json={"eval_set": eval_set["id"], "memory_mode": "frozen"}).status_code
-        == 422
-    )
+    frozen = eval_run(client, eval_set["id"], memory_mode="frozen")
+    assert frozen["status"] == "succeeded"
+    assert client.get("/agents/sample.coder/gate").json() == gate

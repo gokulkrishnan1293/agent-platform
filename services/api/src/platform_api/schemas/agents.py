@@ -25,6 +25,8 @@ class AgentOut(BaseModel):
     activity: dict
     steps: int
     """Steps in the draft."""
+    to_review: int = 0
+    """Candidate memory items waiting for a reviewer."""
 
 
 class AgentVersionSummary(BaseModel):

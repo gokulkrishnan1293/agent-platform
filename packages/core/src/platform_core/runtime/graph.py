@@ -1,5 +1,6 @@
 """Compile one validated, pinned definition per run. Resume with the same thread id and input None."""
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -7,7 +8,8 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from platform_core.definitions.agents import AgentDefinition, Step
+from platform_core.definitions.agents import AgentDefinition, Step, item_collections
+from platform_core.memory import take_citations
 from platform_core.runtime.execute import Executor
 from platform_core.runtime.fanout import FanOut, Work
 from platform_core.runtime.state import State, StepFailure, resolve
@@ -28,10 +30,21 @@ class Single:
         return State(steps={**state.get("steps", {}), self.step.id: output})
 
 
+Recall = Callable[[dict[str, Any]], Awaitable[list[dict[str, Any]]]]
+"""Recalls memory for a run's input; None when memory mode is `off`."""
+
+
 def build_graph(
-    definition: AgentDefinition, execute: Executor, checkpointer: BaseCheckpointSaver[Any] | None = None
+    definition: AgentDefinition,
+    execute: Executor,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
+    recall: Recall | None = None,
 ) -> CompiledStateGraph[State, None, State, State]:
     graph = StateGraph(State)
+    collections = item_collections(definition.output_schema)
+
+    async def load_memory(state: State) -> State:
+        return State(memory=await recall(state["input"]) if recall else [])
 
     def validate_input(state: State) -> State:
         Draft202012Validator(definition.input_schema).validate(state["input"])
@@ -39,13 +52,15 @@ def build_graph(
 
     def validate_output(state: State) -> State:
         ref = definition.output or f"$steps.{definition.steps[-1].id}"
-        output = resolve(state, ref)
+        output, citations = take_citations(resolve(state, ref), collections)
         Draft202012Validator(definition.output_schema).validate(output)
-        return State(output=output)
+        return State(output=output, citations=citations)
 
     graph.add_node("validate_input", validate_input)
+    graph.add_node("load_memory", load_memory)
     graph.add_edge(START, "validate_input")
-    previous = "validate_input"
+    graph.add_edge("validate_input", "load_memory")
+    previous = "load_memory"
     for step in definition.steps:
         if step.for_each:
             fan = FanOut(step, execute)

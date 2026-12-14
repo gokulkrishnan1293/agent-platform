@@ -1,15 +1,13 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SaveAsCase } from '../evals';
-import { CodeBlock, Button } from '../../ui';
+import { CodeBlock } from '../../ui';
 import { RunActivity } from './RunActivity';
+import { RunOutput } from './RunOutput';
 import { describeRun } from './describeRun';
 import { duration, live } from './api';
 import { useTrace } from './useTrace';
 import { RunStatus, Cancel } from './RunStatus';
 export function RunCard({ id }: { id: string }) {
   const { run, events, error, offline } = useTrace(id);
-  const [saving, setSaving] = useState(false);
   if (!run) return <p>{error?.message ?? 'Loading run…'}</p>;
   const progress = describeRun(run, events, run.items);
   return (
@@ -44,23 +42,7 @@ export function RunCard({ id }: { id: string }) {
           {run.error.message}
         </p>
       )}
-      {run.status === 'succeeded' && (
-        <>
-          <div className="flex items-center justify-between">
-            <h3 className="font-medium">Output</h3>
-            <span className="flex gap-2">
-              {run.agent && <Button onClick={() => setSaving(true)}>Save as eval case</Button>}
-              <Button onClick={() => void navigator.clipboard.writeText(JSON.stringify(run.output, null, 2))}>
-                Copy output
-              </Button>
-            </span>
-          </div>
-          <CodeBlock value={run.output} />
-        </>
-      )}
-      {saving && run.agent && (
-        <SaveAsCase agent={run.agent} runId={id} output={run.output} onClose={() => setSaving(false)} />
-      )}
+      {run.status === 'succeeded' && <RunOutput run={run} />}
     </article>
   );
 }

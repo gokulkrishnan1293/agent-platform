@@ -104,16 +104,24 @@ An output schema marks arrays whose elements are tracked one by one:
 
 ```json
 "x-item-collections": {
-  "diagnoses": { "path": "diagnoses", "label": "code" }
+  "diagnoses": {
+    "path": "diagnoses",
+    "label": "code",
+    "match": ["code"],
+    "compare": { "evidence_page": "exact", "label": "normalised" }
+  }
 }
 ```
+
+`match` and `compare` are the agent's default for feedback (and the same shape as eval scoring). An application's
+feedback policy can override them per collection ([06-memory.md](06-memory.md#comparison-settings-agent-default-application-override)).
 
 For each element of a collection, the runtime:
 
 - assigns an `item_id` (stable for the life of the run),
 - records **lineage**: which step (and `for_each` index) produced it,
 - accepts an optional `memory_used: [memory_id, …]` from the model, which is checked against the memory items actually
-  loaded for that step (unknown ids are dropped and logged).
+  loaded for the run (unknown ids are dropped and logged) and stored on the item's `run_items` row, not in the output.
 
 Feedback, evals and the run inspector all work per item through these ids.
 

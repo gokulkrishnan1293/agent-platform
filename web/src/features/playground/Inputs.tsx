@@ -3,10 +3,11 @@ import { useState } from 'react';
 import type { AgentDefinition } from '../../lib/contracts';
 import { Button, INPUT_CLASS } from '../../ui';
 import { FieldInput, formFields, toInput, type FormValues } from '../tools';
+import { RunOptions } from './RunOptions';
 
 type Props = {
   definition: AgentDefinition;
-  submit: (input: unknown, memory: string) => void;
+  submit: (input: unknown, memory: string, caseKey: string) => void;
   disabled: boolean;
 };
 
@@ -17,7 +18,8 @@ export function Inputs({ definition, submit, disabled }: Props) {
   );
   const [raw, toggle] = useState(!fields.length);
   const [json, write] = useState('{}');
-  const [memory, mode] = useState('off');
+  const [memory, mode] = useState('on');
+  const [caseKey, setCaseKey] = useState('');
   const [touched, mark] = useState(false);
   const built = toInput(fields, values);
   let parsed: unknown;
@@ -35,7 +37,7 @@ export function Inputs({ definition, submit, disabled }: Props) {
       onSubmit={(e) => {
         e.preventDefault();
         mark(true);
-        if (valid) submit(raw ? parsed : built.input, memory);
+        if (valid) submit(raw ? parsed : built.input, memory, caseKey.trim());
       }}
     >
       <div className="flex items-center justify-between">
@@ -78,17 +80,7 @@ export function Inputs({ definition, submit, disabled }: Props) {
           />
         ))
       )}
-      <label className="block space-y-1 text-xs text-muted">
-        Memory mode
-        <select className={INPUT_CLASS} value={memory} onChange={(e) => mode(e.target.value)}>
-          {['off', 'on', 'frozen'].map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
-      </label>
-      {memory !== 'off' && (
-        <p className="text-xs text-warn">Mode recorded only. Memory is not available yet.</p>
-      )}
+      <RunOptions memory={memory} caseKey={caseKey} onMemory={mode} onCaseKey={setCaseKey} />
       <Button className="w-full py-3" variant="primary" type="submit" disabled={disabled}>
         <Play aria-hidden size={16} /> Run agent
       </Button>

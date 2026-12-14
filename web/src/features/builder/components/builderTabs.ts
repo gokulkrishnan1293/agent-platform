@@ -10,4 +10,3 @@ export const TABS: Tab<TabId>[] = [
   { id: 'evals', label: 'Evals' },
   { id: 'versions', label: 'Versions' },
 ];
-export const LATER: Partial<Record<TabId, number>> = { memory: 6 };

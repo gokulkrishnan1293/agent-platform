@@ -48,6 +48,7 @@ export function AgentCard({ agent, onOpen, running = 0 }: Props) {
         <span>
           {agent.steps} draft step{agent.steps === 1 ? '' : 's'}
         </span>
+        {!!agent.to_review && <Pill tone="memory">{agent.to_review} to review</Pill>}
         {agent.draft_errors > 0 && (
           <Pill tone="bad">
             {agent.draft_errors} problem{agent.draft_errors === 1 ? '' : 's'} in draft

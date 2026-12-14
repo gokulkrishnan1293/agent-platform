@@ -14,4 +14,5 @@ class MemoryPolicy(Contract):
     max_items: Annotated[int, Field(ge=0)] = 8
     write_episodes: bool = True
     promote_after: Annotated[int, Field(ge=1)] = 3
+    demote_margin: Annotated[int, Field(ge=1)] = 2
     auto_activate: bool = False

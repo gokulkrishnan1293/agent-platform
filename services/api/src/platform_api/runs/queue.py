@@ -16,6 +16,7 @@ from platform_api.schemas.runs import RunRequest
 from platform_core.authoring.publishing import definition_hash
 from platform_core.definitions.agents import AgentDefinition, AgentStep
 from platform_core.ids import IdPrefix, new_id
+from platform_core.memory import input_case_key
 from platform_db.models import Job, PlaygroundSession, Run
 from platform_db.repositories.agents import DbDraftCatalog
 
@@ -55,6 +56,8 @@ def enqueue(body: RunRequest, db: Db, models: Models, user: str):
         session = db.get(PlaygroundSession, body.session_id, with_for_update=True)
         if not session or session.ended_at or session.created_by != user or session.agent_id != agent.id:
             raise ApiError(409, "invalid_session", "Start a new session for this agent")
+    if body.memory_mode == "frozen":
+        raise ApiError(422, "invalid_memory_mode", "memory frozen is for eval runs; use on or off")
     frozen = definition.to_json()
     run = Run(
         id=new_id(IdPrefix.RUN),
@@ -65,6 +68,7 @@ def enqueue(body: RunRequest, db: Db, models: Models, user: str):
         input=body.input,
         mode=body.mode,
         memory_mode=body.memory_mode,
+        case_key=body.case_key or input_case_key(body.input),
         session_id=body.session_id,
         created_by=user,
         status="queued",

@@ -6,11 +6,11 @@ import { stepSkills, useAgent, useAgentVersion, useDraftEditor, VersionList } fr
 import { Playground } from '../../playground';
 import { SkillsPanel } from '../../skills';
 import { EvalsTab } from '../../evals';
-import { ComingInSlice } from '../../studio';
+import { MemoryTab, ReviewTab } from '../../memory';
 import { BuildTab } from '../build/BuildTab';
 import { ContractTab } from '../contract/ContractTab';
 import { BuilderHeader } from './BuilderHeader';
-import { LATER, TABS, type TabId } from './builderTabs';
+import { TABS, type TabId } from './builderTabs';
 import { PublishDialog } from './PublishDialog';
 
 /** The agent page: the draft (editable, autosaved) or a published version (read-only). */
@@ -87,8 +87,11 @@ export function BuilderPage() {
             }}
           />
         )}
-        {LATER[tab] && (
-          <ComingInSlice area={TABS.find((t) => t.id === tab)?.label ?? ''} slice={LATER[tab] ?? 0} />
+        {tab === 'memory' && definition && (
+          <div className="space-y-4">
+            <ReviewTab agent={name} skills={stepSkills(definition)} />
+            <MemoryTab agent={name} />
+          </div>
         )}
       </div>
       {publishing && <PublishDialog name={name} onClose={() => setPublishing(false)} />}

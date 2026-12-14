@@ -13,7 +13,7 @@ def estimate(value: str) -> int:
     return (len(value) + 3) // 4
 
 
-def breakdown(messages: list[BaseMessage], preamble: str, skill: str) -> dict[str, int]:
+def breakdown(messages: list[BaseMessage], preamble: str, skill: str, memory: str = "") -> dict[str, int]:
     history = results = 0
     for message in messages[2:]:
         if isinstance(message, ToolMessage):
@@ -25,7 +25,7 @@ def breakdown(messages: list[BaseMessage], preamble: str, skill: str) -> dict[st
     return dict(
         preamble=estimate(preamble),
         skill=estimate(skill),
-        memory=0,
+        memory=estimate(memory),
         inputs=estimate(str(messages[1].content)),
         history=history,
         tool_results=results,

@@ -1,6 +1,7 @@
 import type { AgentDefinition } from '../../../lib/contracts';
 import { Field, INPUT_CLASS } from '../../../ui';
 import type { Validation } from '../../agents';
+import { MemoryFields } from './MemoryFields';
 import { ModelFields } from './ModelFields';
 import { NumberInput } from './NumberInput';
 import { ProblemList } from './ProblemList';
@@ -57,9 +58,8 @@ export function AgentSettings({ definition, validation, onChange }: Props) {
           />
         </Field>
       </div>
-      <p className="text-xs text-muted">
-        Contracts are edited in the Contract tab; memory and eval gate arrive in later slices.
-      </p>
+      <MemoryFields value={definition.memory} onChange={(memory) => set({ memory })} />
+      <p className="text-xs text-muted">Contracts are edited in the Contract tab; the eval gate in Evals.</p>
     </div>
   );
 }

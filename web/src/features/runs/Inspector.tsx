@@ -83,6 +83,7 @@ function Detail({ id }: { id: string }) {
             event={current}
             start={events[0]?.ts ?? run.queued_at}
             close={() => select(0)}
+            cited={new Set((run.items ?? []).flatMap((item) => item.memory_used ?? []))}
           />
         )}
       </div>

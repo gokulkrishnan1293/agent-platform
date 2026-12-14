@@ -54,4 +54,10 @@ export function apiUpload<T>(path: string, file: File): Promise<T> {
   return request<T>('POST', path, { body: form });
 }
 
+/** PATCH a JSON body. */
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  const headers = { 'Content-Type': 'application/json' };
+  return request<T>('PATCH', path, { body: JSON.stringify(body), headers });
+}
+
 export const apiDelete = (path: string) => request<unknown>('DELETE', path, {});

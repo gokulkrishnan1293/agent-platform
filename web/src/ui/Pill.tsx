@@ -5,6 +5,7 @@ const TONES = {
   warn: 'bg-warn-soft text-warn-ink',
   bad: 'bg-danger-soft text-danger',
   neutral: 'bg-chip text-ink-2',
+  memory: 'bg-memory-soft text-memory-ink',
 } as const;
 
 export type PillTone = keyof typeof TONES;

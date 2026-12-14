@@ -1,1 +1,1 @@
-export { ApiError, apiDelete, apiGet, apiPost, apiPut, apiUpload } from './client';
+export { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUpload } from './client';

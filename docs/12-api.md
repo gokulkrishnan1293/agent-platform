@@ -44,11 +44,11 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 | Method | Path | Does |
 |---|---|---|
-| GET | `/agents/{name}/memory` | Playground memory, filterable by kind and status |
+| GET | `/agents/{name}/memory` | Playground memory, filterable by kind and status; `GET /memory/{id}` for one item with provenance and reviews |
 | GET | `/applications/{app}/agents/{name}/memory` | Application memory |
 | POST | `/memory/{id}/approve` · `/retire` · `/address` | Reviewer actions |
 | PATCH | `/memory/{id}` | Edit text of a lesson or fact |
-| POST | `/memory` | Write a lesson or fact by hand into a scope |
+| POST | `/memory` | Write a lesson or fact by hand into a scope (`422 identifier_found` if the text fails the identifier check) |
 | POST | `/agents/{name}/memory/reset` | Clear playground memory |
 
 ## Evaluation
@@ -73,7 +73,7 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | PUT | `/applications/{app}/agents/{name}` | Link or re-pin: `{version, memory_mode, feedback_policy}` |
 | POST | `/applications/{app}/runs` | Run the pinned version: `{agent, input, case_key}` → `202` |
 | POST | `/applications/{app}/feedback` | Final answer for a case → `202 {feedback_id}` |
-| POST | `/runs/{id}/feedback` | Playground feedback: corrected output |
+| POST | `/runs/{id}/feedback` | Playground feedback: `{output}` in the agent's output contract → `202 {feedback_id}`. Slice 6. `409` for eval and `tool_test` runs or a run that did not succeed |
 | GET | `/feedback/{id}` | Status and per-item outcomes |
 
 ## Auth

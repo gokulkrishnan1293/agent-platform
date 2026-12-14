@@ -6,11 +6,16 @@ from platform_db.models.agent_version import AgentVersion
 from platform_db.models.agent_version_links import AgentVersionSkill, AgentVersionTool
 from platform_db.models.base import Base
 from platform_db.models.blob import Blob
+from platform_db.models.episode import Episode
 from platform_db.models.eval_case import EvalCase
 from platform_db.models.eval_result import EvalResult
 from platform_db.models.eval_run import EvalRun
 from platform_db.models.eval_set import EvalSet
+from platform_db.models.feedback import Feedback
+from platform_db.models.feedback_item import FeedbackItem
 from platform_db.models.job import Job
+from platform_db.models.memory import Memory
+from platform_db.models.memory_review import MemoryReview
 from platform_db.models.playground_session import PlaygroundSession
 from platform_db.models.run import Run
 from platform_db.models.run_event import RunEvent
@@ -28,11 +33,16 @@ __all__ = [
     "AgentVersionTool",
     "Base",
     "Blob",
+    "Episode",
     "EvalCase",
     "EvalResult",
     "EvalRun",
     "EvalSet",
+    "Feedback",
+    "FeedbackItem",
     "Job",
+    "Memory",
+    "MemoryReview",
     "PlaygroundSession",
     "Run",
     "RunEvent",

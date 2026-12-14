@@ -71,7 +71,7 @@ export function Playground({ definition, ready }: Props) {
             key={definition.version}
             definition={definition}
             disabled={!ready || action.isPending}
-            submit={(input, memory) => action.mutate({ input, memory })}
+            submit={(input, memory, caseKey) => action.mutate({ input, memory, caseKey })}
           />
         </aside>
       </div>

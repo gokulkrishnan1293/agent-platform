@@ -26,6 +26,7 @@ export type Run = {
     index: number;
     producer_step: string;
     item_index?: number;
+    memory_used?: string[];
   }[];
 };
 export type Data = {
@@ -41,6 +42,8 @@ export type Data = {
   tokens_out?: number;
   args?: Record<string, unknown>;
   result_summary?: string;
+  scope?: string;
+  items?: { memory_id: string; kind?: string; rank?: number; score?: number }[];
 };
 export type TraceEvent = {
   id: string;

@@ -13,7 +13,9 @@ from platform_api.routes import (
     eval_runs,
     eval_sets,
     events,
+    feedback,
     health,
+    memory,
     models,
     runs,
     schema_checks,
@@ -50,6 +52,8 @@ def create_app() -> FastAPI:
         eval_sets,
         eval_cases,
         eval_runs,
+        memory,
+        feedback,
     ):
         app.include_router(module.router)
     return app

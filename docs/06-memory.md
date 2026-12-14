@@ -13,7 +13,8 @@ Contract: [contracts/memory-item.schema.json](contracts/memory-item.schema.json)
 
 - Scopes never share items. Linking an agent to an application starts that application's memory **empty**; nothing is
   copied from the playground.
-- Playground memory is shared by everyone testing the agent, can be reset, and spans agent versions.
+- Playground memory is shared by everyone testing the agent, can be reset, and spans agent versions. A reset deletes
+  the scope's memory items; runs, feedback and their outcomes stay.
 - Every item is tagged with the agent version and skill version it came from.
 - A lesson that holds everywhere does not travel through memory: someone changes the skill and publishes a new agent
   version; applications get it when they upgrade.
@@ -102,6 +103,31 @@ compared is the application's feedback policy ([09-applications.md](09-applicati
 7. **Marks the episode reviewed** with outcome counts.
 8. **Enqueues a promotion check** for the scope.
 
+### Comparison settings: agent default, application override
+
+How items are paired and compared is set at two levels, per item collection:
+
+1. **Agent level (default).** The output schema's `x-item-collections` entry may carry `match` (fields that pair an
+   item with its counterpart) and `compare` (fields whose difference counts, with a comparator), the same shape as an
+   eval set's `scoring.collections`. If `match` is absent the collection's `label` field is used; if `compare` is absent
+   every other field of the item is compared `normalised`. Playground feedback always uses this level.
+2. **Application level (override).** An application's feedback policy (`collections`) replaces the agent level for
+   that collection only, field lists included (slice 7). Collections the policy does not name keep the agent level.
+
+The fields `item_id` and `memory_used` are never compared.
+
+### Playground feedback
+
+**Correct output** on a playground run sends `POST /runs/{id}/feedback` with the corrected output in the agent's
+output contract (no mapper). It goes through the same feedback job as application feedback, with these differences:
+
+- **Case key.** A playground run's `case_key` is `sha256:` + the hash of its canonical input JSON (sorted keys, no
+  whitespace), unless the user typed one in the playground side panel. Re-running the same input is the same case.
+- **Scope.** Corrections land in `playground/<agent>`; the run is named directly, so step 1 does not search by key.
+- **Revision.** Each correction of the same run gets the next revision; the latest replaces the earlier effects.
+- **Partial.** Off: the corrected output is the whole answer, so removed items are `extra` and added ones `missed`.
+- Eval and `tool_test` runs cannot receive feedback.
+
 Rules that make delayed feedback safe:
 
 | Situation | Rule |
@@ -116,29 +142,59 @@ Rules that make delayed feedback safe:
 
 ### Promotion (job, code only in phase 1)
 
-- Corrections are grouped by **signature**: collection, outcome, the changed fields, and the item's match-field values
-  normalised (e.g. code family).
-- When a signature reaches `promote_after` distinct cases (default 3) in one scope, the job creates a **candidate
-  lesson or fact** with a templated text and the corrections as provenance.
+- Corrections are grouped by **signature**: collection, outcome, the sorted changed fields, and the item's
+  match-field values folded like the `normalised` comparator. Finer grouping (e.g. code family) is a later
+  extension point, not core.
+- When a signature reaches `promote_after` distinct `case_key`s (default 3) in one scope, the job creates one
+  **candidate lesson** with a templated text and the corrections as provenance. Templates, by outcome:
+  - `corrected`: "For {collection} with {match}={value}: reviewers changed {field} from {agent value} to
+    {final value} in {n} cases." (the most common change per field across the group)
+  - `extra`: "For {collection}, {match}={value} was returned but removed by reviewers in {n} cases."
+  - `missed`: "For {collection}, {match}={value} was missing and added by reviewers in {n} cases."
+- A signature promotes once. Later corrections with that signature are added to the existing lesson's provenance and
+  its case count, whatever its status. Facts are written by hand only in phase 1.
 - Candidates become `active` either automatically (`auto_activate: true`) or when a reviewer approves them in the UI.
   Reviewers can also edit the text, or write lessons and facts by hand.
-- A lesson whose `hurt` exceeds `helped` by a set margin goes back to `candidate` and is flagged for review.
+- A lesson whose `hurt` exceeds `helped` by 2 or more (`memory.demote_margin`) goes back to `candidate` and is flagged
+  for review.
 - A reflection model call that proposes lessons from episodes is planned, off by default
   ([open-questions.md](open-questions.md)).
 
 ## Reading memory (`load_memory`)
 
-1. **Scope:** the run's scope only.
-2. **Filter:** `status = active` (plus all corrections not `addressed` for this version); task keys from the memory
-   policy match the item's keys; not expired.
-3. **Search:** Postgres full-text search of the item text against search terms from the input
-   (`memory.search_from` in the policy). Embeddings come later as an extra signal, not a replacement.
-4. **Rank and cap:** by text rank, `confidence`, and `helped − hurt`; at most `memory.max_items` (default 8) per step.
+1. **Scope:** the run's scope only. In memory mode `frozen`, only the items in the eval run's snapshot.
+2. **Filter:** kinds `lesson` and `fact` with `status = active`, plus corrections not `addressed` for this version;
+   task keys from the memory policy match the item's keys; not expired. **Episodes are never loaded into the prompt
+   in phase 1**: they are stored, shown in the Memory tab and run inspector, and carry review outcomes. Precedent
+   summaries built from episodes come with reflection ([open-questions.md](open-questions.md)).
+3. **Search:** Postgres full-text search (`simple` configuration, so codes stay whole) of the item text against the
+   search terms from the input (`memory.search_from`). With no search terms, every filtered item qualifies.
+   Embeddings come later as an extra signal, not a replacement.
+4. **Rank and cap:** by text rank, then `helped − hurt`, then most recent; at most `memory.max_items` (default 8).
+   Lessons and facts are taken before corrections.
 5. **Deliver:** to agent steps with `receive_memory: true` (default: all agent steps), as a "What you've learned"
-   section listing each item's id and text. The model reports which ids it relied on per item (`memory_used`).
-6. **Log:** a `memory_read` event lists every item loaded with its rank; the run inspector shows which were then used.
+   section after the skill, listing each item's id and text. Each item's `uses` grows by one per run that loads it.
+6. **Cite:** when memory was delivered, the step's `submit_output` schema gains an optional `memory_used: [id]` on each
+   item of the item collections it produces. `validate_output` moves those ids into `run_items.memory_used`, drops ids
+   that were not loaded for the run (logged as a warning), and strips the field before checking `output_schema`.
+7. **Log:** a `memory_read` event lists every item loaded with its rank; the run inspector shows which were then used.
 
-A `recall_memory` tool lets the model search the same scope mid-run; it is off unless the step lists it.
+A `recall_memory` tool that lets the model search the same scope mid-run is deferred (not in phase 1).
+
+### Frozen snapshots
+
+An eval run with memory `frozen` stores in `eval_runs.memory_snapshot` the ids and text of every item `load_memory`
+could return from the chosen scope at its start (playground scope in slice 6). Every case run reads from that list,
+with the text as it was. Items changed or added later do not affect the eval run.
+
+## Identifier check
+
+Every memory text written by code (episodes, corrections, candidates) and every hand-written lesson or fact passes a
+check before it is saved. The core check is pattern-based: emails, phone numbers, national-id-like digit groups, dates
+of birth (a date next to "DOB" or "born"), and runs of 9 or more digits. An application can add patterns through
+config. A failed check drops the text (the item is saved with an empty text and not loaded) and logs the reason;
+hand-written items are rejected with `422 identifier_found`. Correction bodies keep only the item's `match` and
+changed fields, never whole items or free text from the record.
 
 ## Memory policy (per agent version)
 
@@ -151,6 +207,7 @@ memory:
   max_items: 8
   write_episodes: true
   promote_after: 3
+  demote_margin: 2
   auto_activate: false
 ```
 

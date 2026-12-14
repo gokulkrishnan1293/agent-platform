@@ -25,7 +25,7 @@ export function useSession(definition: AgentDefinition) {
     return next;
   };
   const action = useMutation({
-    mutationFn: async (command: 'new' | 'end' | { memory: string; input: unknown }) => {
+    mutationFn: async (command: 'new' | 'end' | { memory: string; input: unknown; caseKey: string }) => {
       if (typeof command === 'string') {
         if (session) await end(session);
         client.setQueryData(key, null);
@@ -33,7 +33,7 @@ export function useSession(definition: AgentDefinition) {
         return;
       }
       const active = session ?? (await create());
-      await enqueue(active, definition.version, command.memory, command.input);
+      await enqueue(active, definition.version, command.memory, command.input, command.caseKey);
       await client.invalidateQueries({ queryKey: ['runs', 'session', active.id] });
     },
   });

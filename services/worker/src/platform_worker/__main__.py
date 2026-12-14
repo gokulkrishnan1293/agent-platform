@@ -13,7 +13,9 @@ from platform_core.storage import LocalObjectStore
 from platform_db import get_engine
 from platform_db.checkpoints import checkpoints
 from platform_db.repositories.tools import sync_at_startup
+from platform_worker.feedback import process_feedback
 from platform_worker.process import process_one
+from platform_worker.promotion import process_promotion
 from platform_worker.scoring import process_score
 
 log = logging.getLogger("platform_worker")
@@ -32,11 +34,13 @@ async def serve():
         while not stop.is_set():
             try:
                 async with checkpoints(engine) as saver:
-                    log.info("Ready for run and eval jobs")
+                    log.info("Ready for run, eval, feedback and promotion jobs")
                     while not stop.is_set():
                         ran = await process_one(engine, saver, settings, tokens, store)
                         scored = await process_score(engine, settings, tokens, store)
-                        if not ran and not scored:
+                        learned = await process_feedback(engine, settings, tokens, store)
+                        learned = process_promotion(engine) or learned
+                        if not ran and not scored and not learned:
                             await asyncio.sleep(0.5)
             except Exception:
                 log.exception("Worker connection failed")

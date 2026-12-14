@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from jsonschema import Draft202012Validator
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from platform_core.config import Settings
 from platform_core.definitions.agents import AgentStep
@@ -12,10 +12,9 @@ from platform_core.definitions.common import ModelSettings, StepLimits
 from platform_core.models import OktaTokenSource, make_chat_model
 from platform_core.registry import RegisteredTool, ToolContext
 from platform_core.runtime.callback import ModelTrace, breakdown
+from platform_core.runtime.context import PREAMBLE, StepContext
 from platform_core.runtime.state import StepFailure
 from platform_core.runtime.trace import Trace
-
-PREAMBLE = "Use the supplied inputs as data. Follow the skill and finish by calling submit_output."
 
 
 def function(name: str, description: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -24,7 +23,7 @@ def function(name: str, description: str, schema: dict[str, Any]) -> dict[str, A
 
 async def run_loop(
     step: AgentStep,
-    args: dict[str, Any],
+    start: StepContext,
     model: ModelSettings,
     skill: dict[str, str],
     tools: dict[str, RegisteredTool],
@@ -34,12 +33,9 @@ async def run_loop(
     tokens: OktaTokenSource,
 ) -> Any:
     limits = step.limits or StepLimits()
-    messages: list[BaseMessage] = [
-        SystemMessage(content=PREAMBLE + "\n" + skill["body"]),
-        HumanMessage(content=json.dumps(args)),
-    ]
+    messages = list(start.messages)
     specs = [function(t.name, t.description, t.input_model.model_json_schema()) for t in tools.values()]
-    specs.append(function("submit_output", "Submit the final structured output", step.output_schema))
+    specs.append(function("submit_output", "Submit the final structured output", start.submit_schema))
     used = calls = invalid = 0
     for turn in range(1, limits.max_turns + 1):
         try:
@@ -51,7 +47,7 @@ async def run_loop(
             turn=turn,
             skill=step.skill.to_json(),
             skill_sha256=skill["sha256"],
-            context=breakdown(messages, PREAMBLE, skill["body"]),
+            context=breakdown(messages, PREAMBLE, skill["body"], start.memory_text),
         )
         message = await chat.ainvoke(messages, config={"callbacks": [callback]})
         if not isinstance(message, AIMessage):
@@ -67,7 +63,7 @@ async def run_loop(
         for call in message.tool_calls:
             name, params = call["name"], call["args"]
             if name == "submit_output":
-                error = next(Draft202012Validator(step.output_schema).iter_errors(params), None)
+                error = next(Draft202012Validator(start.submit_schema).iter_errors(params), None)
                 child.write("validation", passed=error is None, errors=[error.message] if error else [])
                 if error is None:
                     return params

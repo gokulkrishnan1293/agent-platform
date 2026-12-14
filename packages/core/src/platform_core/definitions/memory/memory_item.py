@@ -26,7 +26,11 @@ class MemoryItem(Contract):
     keys: dict[str, str | bool | int | float] | None = None
     """Task keys used to filter recall."""
     signature: str | None = None
-    """Grouping key for promotion (corrections)."""
+    """Grouping key for promotion (corrections, and the lesson promoted from them)."""
+    case_key: Annotated[str, Field(max_length=200)] | None = None
+    """The case a correction came from."""
+    case_count: Count | None = None
+    """Distinct cases behind a promoted lesson."""
     confidence: Annotated[float, Field(ge=0, le=1)] | None = None
     helped: Count | None = None
     hurt: Count | None = None

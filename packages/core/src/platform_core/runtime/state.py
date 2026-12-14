@@ -15,6 +15,10 @@ class State(TypedDict, total=False):
     parts: Annotated[list[Part], operator.add]
     errors: Annotated[list[dict[str, Any]], operator.add]
     output: Any
+    memory: list[dict[str, Any]]
+    """Items recalled by `load_memory`: id, kind, text (JSON, so they survive a resume)."""
+    citations: dict[str, list[list[str]]]
+    """Memory ids each output item cited, per item collection, in output order."""
 
 
 class StepFailure(Exception):

@@ -31,6 +31,8 @@ class Claim:
     inputs: dict
     started_at: datetime
     exhausted: bool
+    mode: str = "playground"
+    memory_mode: str = "off"
 
 
 def claim(db: Session) -> Claim | None:
@@ -66,7 +68,16 @@ def claim(db: Session) -> Claim | None:
     db.flush()
     definition = run.definition_snapshot or db.get_one(AgentVersion, run.agent_version_id).definition
     return Claim(
-        job.id, job.locked_by, run.id, definition, job.payload["skills"], run.input, run.started_at, exhausted
+        job.id,
+        job.locked_by,
+        run.id,
+        definition,
+        job.payload["skills"],
+        run.input,
+        run.started_at,
+        exhausted,
+        run.mode,
+        run.memory_mode,
     )
 
 

@@ -10,6 +10,8 @@ export type AgentSummary = {
   draft_updated_at: string | null;
   draft_errors: number;
   steps: number;
+  /** Candidate memory items waiting for a reviewer. */
+  to_review?: number;
   activity?: { runs?: number; tokens?: number; cost?: number; items?: number; p50_ms?: number };
 };
 

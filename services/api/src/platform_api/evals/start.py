@@ -13,11 +13,10 @@ from platform_core.ids import IdPrefix, new_id
 from platform_core.models import ModelCatalog
 from platform_db.models import Agent, EvalRun
 from platform_db.repositories.evals import latest_cases, start_eval_run
+from platform_db.repositories.memory import Scope, take_snapshot
 
 
 def start(db: Session, models: ModelCatalog, body: EvalRunIn, user: str) -> dict[str, str]:
-    if body.memory_mode == "frozen":
-        raise ApiError(422, "memory_unavailable", "memory mode frozen arrives with memory (slice 6)")
     eval_set = find_set(db, body.eval_set)
     agent = db.get_one(Agent, eval_set.agent_id)
     cases = latest_cases(db, eval_set.id)
@@ -41,6 +40,9 @@ def start(db: Session, models: ModelCatalog, body: EvalRunIn, user: str) -> dict
         agent_version_id=version_id,
         definition_hash=source.definition_hash,
         memory_mode=body.memory_mode,
+        memory_snapshot=take_snapshot(db, Scope(agent.id, agent.name))
+        if body.memory_mode == "frozen"
+        else None,
         skills=skills,
         concurrency=body.concurrency,
         created_by=user,
@@ -50,7 +52,7 @@ def start(db: Session, models: ModelCatalog, body: EvalRunIn, user: str) -> dict
         agent_version_id=version_id,
         definition_snapshot=None if version_id else frozen,
         definition_hash=definition_hash(frozen),
-        memory_mode="off",
+        memory_mode=body.memory_mode,
         created_by=user,
     )
     start_eval_run(db, eval_run, cases, shared)

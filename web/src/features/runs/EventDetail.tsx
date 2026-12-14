@@ -2,15 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, CodeBlock } from '../../ui';
 import { duration, payload, title, type TraceEvent } from './api';
+import { MemoryLoaded } from './MemoryLoaded';
 
 export function EventDetail({
   event,
   start,
   close,
+  cited = new Set(),
 }: {
   event: TraceEvent;
   start: string;
   close: () => void;
+  cited?: Set<string>;
 }) {
   const full = useQuery({
     queryKey: ['payload', event.id],
@@ -69,6 +72,7 @@ export function EventDetail({
           )}
         </section>
       )}
+      {event.kind === 'memory_read' && <MemoryLoaded data={data} cited={cited} />}
       {full.error && <p role="alert">{full.error.message}</p>}
       <CodeBlock value={data} />
       <Button

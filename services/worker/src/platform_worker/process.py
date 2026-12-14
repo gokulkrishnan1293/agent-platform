@@ -12,6 +12,7 @@ from platform_core.registry import Deadline, ToolContext
 from platform_core.runtime import Runner, StepFailure, build_graph
 from platform_db.repositories.jobs import Cancelled, LostLease, claim, owned, renew
 from platform_worker.ledger import BudgetExceeded, emit, finish
+from platform_worker.recall import make_recall
 
 log = logging.getLogger(__name__)
 
@@ -33,18 +34,19 @@ async def execute(engine, work, saver, settings, tokens, store):
         tokens,
         partial(emit, engine, work, store),
     )
-    graph = build_graph(definition, runner.execute, saver)
+    graph = build_graph(definition, runner.execute, saver, make_recall(engine, work, definition, runner))
     config = {"configurable": {"thread_id": work.run_id}, "recursion_limit": 10 + 3 * len(definition.steps)}
     async with asyncio.timeout(remaining):
         state = await graph.aget_state(config)
+        runner.memory = state.values.get("memory", []) if state.values else []
         if state.values and not state.next and "output" in state.values:
-            return state.values["output"]
+            return state.values["output"], state.values.get("citations", {})
         initial = None if state.next else {"input": work.inputs}
         result = await graph.ainvoke(initial, config, durability="sync")
         for detail in result.get("errors", []):
             if detail["code"] == "bad_reference":
                 runner.emit("error", detail, detail["step_id"], detail["item_index"], None)
-        return result["output"]
+        return result["output"], result.get("citations", {})
 
 
 async def supervise(engine, work, *args):
@@ -94,5 +96,5 @@ async def process_one(engine, saver, settings, tokens, store):
         log.exception("Run %s interrupted", work.run_id)
         finish(engine, work, error={"code": "interrupted", "message": type(exc).__name__}, retry=True)
     else:
-        finish(engine, work, output=output)
+        finish(engine, work, output=output[0], citations=output[1])
     return True

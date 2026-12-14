@@ -1,6 +1,6 @@
 import type { JsonSchema } from '../../../lib/contracts';
 
-type Collection = { path: string; label?: string };
+type Collection = { path: string; label?: string; match?: string[]; compare?: Record<string, unknown> };
 
 /** The arrays the output tracks item by item (`x-item-collections`); edited in the output schema. */
 export function ItemCollections({ schema }: { schema: JsonSchema }) {
@@ -13,9 +13,11 @@ export function ItemCollections({ schema }: { schema: JsonSchema }) {
         <p className="text-xs text-muted">
           None. Add{' '}
           <code className="font-mono">
-            "x-item-collections": {'{ "name": { "path": "…", "label": "…" } }'}
+            "x-item-collections": {'{ "name": { "path": "…", "label": "…", "match": ["…"] } }'}
           </code>{' '}
-          to track items for feedback and evals.
+          to track items for feedback and evals. <code className="font-mono">match</code> pairs an item with
+          its corrected counterpart (default: the label); <code className="font-mono">compare</code> names the
+          fields that count (default: all others).
         </p>
       ) : (
         <ul className="flex flex-col gap-1">
@@ -26,6 +28,14 @@ export function ItemCollections({ schema }: { schema: JsonSchema }) {
                 <>
                   {' '}
                   <span className="text-muted">label</span> {c.label}
+                </>
+              )}{' '}
+              <span className="text-muted">match</span>{' '}
+              {(c.match ?? (c.label ? [c.label] : ['whole item'])).join(', ')}
+              {c.compare && (
+                <>
+                  {' '}
+                  <span className="text-muted">compare</span> {Object.keys(c.compare).join(', ')}
                 </>
               )}
             </li>

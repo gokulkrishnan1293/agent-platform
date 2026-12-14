@@ -1,13 +1,14 @@
 import asyncio
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from platform_core.config import Settings
-from platform_core.definitions.agents import AgentDefinition, Step, ToolStep
+from platform_core.definitions.agents import AgentDefinition, Step, ToolStep, item_collections
 from platform_core.definitions.common import ModelSettings, ToolRef
 from platform_core.models import OktaTokenSource
 from platform_core.registry import RegisteredTool, ToolContext, ToolRegistry
+from platform_core.runtime.context import step_context
 from platform_core.runtime.loop import run_loop
 from platform_core.runtime.state import StepFailure
 from platform_core.runtime.trace import Emit, Trace
@@ -22,6 +23,8 @@ class Runner:
     settings: Settings
     tokens: OktaTokenSource
     emit: Emit
+    memory: list[dict[str, Any]] = field(default_factory=list)
+    """Items `load_memory` recalled for this run; restored from the checkpoint on resume."""
 
     def lookup(self, ref: ToolRef) -> RegisteredTool:
         tool = self.registry.get(ref.name, ref.version)
@@ -57,12 +60,15 @@ class Runner:
         params = {**(base.params or {}), **(own.params or {})}
         model = ModelSettings.model_validate(base.to_json() | own.to_json() | {"params": params})
         tools = {ref.name: self.lookup(ref) for ref in step.tools or []}
+        collections = item_collections(self.definition.output_schema)
+        skill = self.skills[step.id]
+        start = step_context(step, args, skill["body"], self.memory, collections)
         async with asyncio.timeout(step.limits.timeout_s if step.limits else None):
             return await run_loop(
                 step,
-                args,
+                start,
                 model,
-                self.skills[step.id],
+                skill,
                 tools,
                 trace,
                 self.context,

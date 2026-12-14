@@ -1,6 +1,7 @@
-"""Deterministic offline tool calling. Project supplied values onto the requested shape."""
+"""Deterministic offline tool calling. Project supplied values onto the requested shape; cite all memory."""
 
 import json
+import re
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -37,6 +38,9 @@ def sample(schema: dict[str, Any], values: dict[str, Any]) -> Any:
 
 def reply(messages: list[BaseMessage], tools: list[dict[str, Any]]) -> AIMessage:
     values = json.loads(str(messages[1].content))
+    cited = re.findall(r"^- \[(mem_\w+)\]", str(messages[0].content), re.MULTILINE)
+    if cited:
+        values["memory_used"] = cited
     for value in list(values.values()):
         if isinstance(value, dict):
             values.update(value)

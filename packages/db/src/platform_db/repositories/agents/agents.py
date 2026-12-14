@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from platform_core.ids import IdPrefix, new_id
-from platform_db.models import Agent, AgentDraft, AgentVersion
+from platform_db.models import Agent, AgentDraft, AgentVersion, Memory
 from platform_db.repositories.agents.activity import activity
 from platform_db.repositories.semver import semver_key
 
@@ -26,6 +26,8 @@ class AgentSummary:
     draft_errors: int
     steps: int
     activity: dict
+    to_review: int = 0
+    """Candidate lessons and facts waiting in the agent's playground memory."""
 
 
 def create_agent(db: Session, name: str, description: str, user: str) -> Agent:
@@ -45,6 +47,10 @@ def list_agents(db: Session) -> list[AgentSummary]:
         versions.setdefault(agent_id, []).append(version)
     drafts = {d.agent_id: d for d in db.scalars(select(AgentDraft))}
     totals = activity(db)
+    waiting = select(Memory.agent_id, func.count()).where(
+        Memory.status == "candidate", Memory.application_id.is_(None)
+    )
+    reviews: dict[str, int] = {a: n for a, n in db.execute(waiting.group_by(Memory.agent_id))}
     summaries = []
     for agent in db.scalars(select(Agent).where(Agent.archived_at.is_(None)).order_by(Agent.name)):
         mine, draft = versions.get(agent.id, []), drafts.get(agent.id)
@@ -60,6 +66,7 @@ def list_agents(db: Session) -> list[AgentSummary]:
                 draft_updated_at=draft.updated_at if draft else None,
                 draft_errors=_errors(draft.validation if draft else None),
                 steps=len((draft.definition if draft else {}).get("steps") or []),
+                to_review=reviews.get(agent.id, 0),
             )
         )
     return summaries

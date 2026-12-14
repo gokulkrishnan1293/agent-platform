@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 
 import { AgentMark, Drawer, type Tab, Tabs } from '../../../ui';
 import { LatestEval } from '../../evals';
+import { MemoryTab, ReviewTab } from '../../memory';
 import { ComingInSlice } from '../../studio';
 import { getDraft } from '../api';
+import { stepSkills } from '../definitionFacts';
 import { useAgent, useAgentVersion } from '../hooks/useAgents';
 import { ContractView } from './ContractView';
 import { OverviewTab } from './OverviewTab';
@@ -23,11 +25,7 @@ const TABS: Tab<TabId>[] = [
   { id: 'versions', label: 'Versions' },
   { id: 'call', label: 'Call it' },
 ];
-const LATER: Partial<Record<TabId, [string, number]>> = {
-  memory: ['Memory', 6],
-  review: ['Review', 6],
-  call: ['Call it', 7],
-};
+const LATER: Partial<Record<TabId, [string, number]>> = { call: ['Call it', 7] };
 
 /** A quick look at one agent: its latest version, or its draft before the first publish. */
 export function AgentDrawer({ name, onClose }: { name: string; onClose: () => void }) {
@@ -76,6 +74,8 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
         {tab === 'overview' && definition && <OverviewTab definition={definition} />}
         {tab === 'steps' && definition && <StepsList definition={definition} name={name} />}
         {tab === 'contract' && definition && <ContractView definition={definition} />}
+        {tab === 'memory' && <MemoryTab agent={name} />}
+        {tab === 'review' && definition && <ReviewTab agent={name} skills={stepSkills(definition)} />}
         {tab === 'evals' && <LatestEval agent={name} />}
         {tab === 'versions' && <VersionList name={name} versions={agent.data?.published ?? []} />}
         {later && <ComingInSlice area={later[0]} slice={later[1]} />}

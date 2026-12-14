@@ -2,6 +2,7 @@ export type {
   AgentDefinition,
   AgentStep,
   JsonSchema,
+  MemoryPolicy,
   ModelSettings,
   SkillRef,
   Step,

@@ -39,4 +39,16 @@ three sample skills and two sample agents via the local API. It stops on a name 
 Run additional workers with `make worker` using the same database and blob directory. The worker creates the
 `checkpoints` schema on first startup. A worker that loses its 30-second lease can be replaced. Completed
 graph nodes resume from Postgres. In-flight calls may repeat, so external tools should be idempotent.
-Memory mode is recorded for later use. Memory retrieval and writes arrive in slice 6.
+
+## Watch memory form
+
+Playground runs use memory `on` by default: each run loads the agent's playground memory and writes an episode.
+
+1. Run [sample.coder](http://localhost:5173/agents/sample.coder?tab=playground&version=1.0.0) three times with
+   different page text. After each run choose **Correct output** and change a finding's `evidence`.
+2. After the third correction, the **Memory** tab shows a candidate lesson and the agent card shows `1 to review`.
+3. Approve it and run again. The output's items show the lesson as cited, and the run's `memory_read` event lists it.
+   A run with memory `off` loads nothing and writes nothing.
+
+Correcting the same input again replaces the earlier correction. **Reset** in the Memory tab clears playground
+memory; runs and feedback stay. Rules are in [docs/06-memory.md](docs/06-memory.md).

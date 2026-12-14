@@ -42,6 +42,16 @@ export type AgentStep = StepBase & {
 
 export type Step = ToolStep | AgentStep;
 
+export type MemoryPolicy = {
+  keys?: Record<string, string>;
+  search_from?: string[];
+  max_items?: number;
+  write_episodes?: boolean;
+  promote_after?: number;
+  demote_margin?: number;
+  auto_activate?: boolean;
+};
+
 export type AgentDefinition = {
   name: string;
   version: string;
@@ -51,7 +61,7 @@ export type AgentDefinition = {
   model: ModelSettings;
   steps: Step[];
   output?: string;
-  memory?: Record<string, unknown>;
+  memory?: MemoryPolicy;
   limits?: { max_tokens?: number; timeout_s?: number };
   eval_gate?: Record<string, unknown>;
 };
