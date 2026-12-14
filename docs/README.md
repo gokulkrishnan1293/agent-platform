@@ -1,6 +1,6 @@
 # Agent Platform — specification
 
-Version 0.3 · 14 December 2026 · Status: draft for review
+Version 0.4 · 14 December 2026 · Status: draft for review
 
 This folder is the source of truth for what we build. It supersedes `archive/SPEC_v2.md`.
 Change the spec in the same pull request as the code it describes.
@@ -17,7 +17,7 @@ Change the spec in the same pull request as the code it describes.
 | [06-memory.md](06-memory.md) | Memory scopes, kinds, write and read paths, delayed feedback | The memory model changes |
 | [07-evaluation.md](07-evaluation.md) | Eval sets, scorers, eval runs, the publish gate | The eval model changes |
 | [08-runs-and-events.md](08-runs-and-events.md) | Run lifecycle, jobs, event log, streaming | Run or event shape changes |
-| [09-applications.md](09-applications.md) | Applications: pinned agents, their memory, feedback policy | The application model changes |
+| [09-applications.md](09-applications.md) | Applications: workflows of pinned agents and tools, versions, memory, feedback policy | The application model changes |
 | [10-ui.md](10-ui.md) | Screens and interaction rules | UI structure changes |
 | [11-data-model.md](11-data-model.md) | Postgres tables | Any migration |
 | [12-api.md](12-api.md) | HTTP API | Any endpoint changes |
@@ -58,7 +58,7 @@ Rules for keeping it maintainable:
 |---|---|
 | **Agent** | A named, versioned definition: input and output contracts, model settings, a linear list of steps, a memory policy. Stored in Postgres. |
 | **Agent version** | An immutable, published snapshot of an agent (`reader@3.0.0`). Runs always use a version. The editable copy is the **draft**. |
-| **Step** | One entry in an agent's step list. Either a **tool step** or an **agent step**. |
+| **Step** | One entry in an agent's step list (a **tool step** or an **agent step**), or in a workflow (a tool step, or an agent step that runs a pinned agent version). |
 | **Tool step** | A step that calls one tool, always, with inputs mapped from earlier steps. No model involved. |
 | **Agent step** | A step where a model, given a skill and a set of allowed tools, calls tools in a loop until it submits an output that matches the step's output schema. |
 | **`for_each`** | A step setting that runs the step once per element of a list, in parallel up to a limit. |
@@ -67,9 +67,13 @@ Rules for keeping it maintainable:
 | **Skill** | Versioned markdown instructions for an agent step. Stored in Postgres. |
 | **Contract** | A JSON Schema for an agent's input or output, or a step's output. |
 | **Item collection** | An array in an agent's output whose elements are individually tracked (`item_id`, lineage, `memory_used`), reviewed and diffed. Declared in the output schema. |
-| **Application** | A consumer of agents: pins agent versions, owns their memory, and has a feedback policy. |
+| **Application** | A consumer of agents, built like an agent: a workflow whose agent steps pin agent versions. Owns those agents' memory; each agent step has a feedback policy. Versioned like an agent. |
+| **Application version** | An immutable, published snapshot of an application's definition (`appeal@0.2.0`). One version is **live**; runs use it. The editable copy is the draft. |
+| **Workflow** | An application's list of agent steps and tool steps, run in order or in parallel as `after` says. |
+| **`after`** | A workflow step setting: the steps it waits for. Omitted means the previous step; several means a join. |
+| **Child run** | The run of one agent inside a workflow run. An ordinary agent run with a parent. |
 | **Playground** | The place in the UI to run a draft or published agent by hand. Has its own memory scope per agent. |
-| **Run** | One execution of one agent version on one input, in a mode: `playground`, `application` or `eval`. |
+| **Run** | One execution of one agent version, or of one application version's workflow, on one input, in a mode: `playground`, `application` or `eval`. |
 | **Job** | A unit of background work in the Postgres job queue: run, feedback, eval, promotion. |
 | **Event** | One recorded thing that happened in a run. |
 | **Memory scope** | Who a memory item belongs to: `playground/<agent>` or `app/<application>/agent/<agent>`. |

@@ -12,6 +12,7 @@ def agents_using(db: Session, name: str | None = None) -> dict[tuple[str, str], 
         select(AgentVersionTool.tool_name, AgentVersionTool.tool_version, Agent.name, AgentVersion.version)
         .join(AgentVersion, AgentVersion.id == AgentVersionTool.agent_version_id)
         .join(Agent, Agent.id == AgentVersion.agent_id)
+        .where(Agent.archived_at.is_(None))
     )
     if name is not None:
         query = query.where(AgentVersionTool.tool_name == name)

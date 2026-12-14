@@ -8,7 +8,7 @@ export function RunTable({ rows }: { rows: Run[] }) {
       <table className="w-full text-left text-sm whitespace-nowrap">
         <thead className="bg-soft text-xs text-muted">
           <tr>
-            {['Agent or tool', 'Status', 'Mode', 'Duration', 'Tokens', 'Queued'].map((label) => (
+            {['What ran', 'Status', 'Mode', 'Duration', 'Tokens', 'Queued'].map((label) => (
               <th className="px-4 py-3 font-medium" key={label}>
                 {label}
               </th>
@@ -25,7 +25,8 @@ export function RunTable({ rows }: { rows: Run[] }) {
                 >
                   {run.agent && <AgentMark name={run.agent} small />}
                   <span>
-                    {run.agent ?? run.tool?.name} · {run.agent_version ?? run.tool?.version}
+                    {run.agent ?? run.tool?.name ?? `workflow ${run.case_key ?? ''}`} ·{' '}
+                    {run.agent_version ?? run.tool?.version ?? run.application_version}
                     <span className="block font-mono text-xs text-muted">{run.id.slice(-8)}</span>
                   </span>
                 </Link>

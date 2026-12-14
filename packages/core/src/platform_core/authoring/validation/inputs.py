@@ -11,15 +11,15 @@ from platform_core.authoring.validation.type_fit import misfit
 
 
 def input_problems(
-    step: str, inputs: dict[str, Any], scope: Scope, target: SchemaView | None = None
+    step: str, inputs: dict[str, Any], scope: Scope, target: SchemaView | None = None, owner: str = "the tool"
 ) -> list[Problem]:
-    """Check each input; with `target` (a tool's input schema) also names, required fields and types."""
+    """Check each input; with `target` (the input schema of `owner`) also names, required fields and types."""
     problems = []
     for name, value in inputs.items():
         where = f"inputs.{name}"
         expected = target.field(name) if target is not None else SchemaView.of({})
         if expected is None:
-            problems.append(error("unknown_input", f"the tool has no input {name}", step, where))
+            problems.append(error("unknown_input", f"{owner} has no input {name}", step, where))
             continue
         if is_reference(value):
             resolved = scope.resolve(value)
@@ -32,7 +32,7 @@ def input_problems(
     if target is not None:
         required = target.resolved().schema.get("required", [])
         problems += [
-            error("missing_input", f"the tool needs input {name}", step, f"inputs.{name}")
+            error("missing_input", f"{owner} needs input {name}", step, f"inputs.{name}")
             for name in required
             if name not in inputs
         ]

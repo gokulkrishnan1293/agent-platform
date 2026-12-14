@@ -51,17 +51,19 @@ def links_of(db: Session, application_id: str) -> list[Link]:
 
 
 def get_link(db: Session, application_id: str, agent_name: str) -> Link | None:
-    found = db.execute(_query(application_id).where(Agent.name == agent_name)).first()
+    found = db.execute(
+        _query(application_id).where(Agent.name == agent_name, Agent.archived_at.is_(None))
+    ).first()
     return Link(*found) if found else None
 
 
 def pinned_by(db: Session, agent_id: str) -> list[dict[str, str]]:
-    """Applications linking this agent, with the version each pins."""
+    """Applications (not archived) linking this agent, with the version each pins."""
     query = (
         select(Application.name, AgentVersion.version, ApplicationAgent.memory_mode)
         .join(Application, Application.id == ApplicationAgent.application_id)
         .join(AgentVersion, AgentVersion.id == ApplicationAgent.pinned_version_id)
-        .where(ApplicationAgent.agent_id == agent_id)
+        .where(ApplicationAgent.agent_id == agent_id, Application.archived_at.is_(None))
         .order_by(Application.name)
     )
     return [dict(name=n, version=v, memory_mode=m) for n, v, m in db.execute(query)]

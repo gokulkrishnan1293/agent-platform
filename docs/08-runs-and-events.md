@@ -5,12 +5,17 @@ Contracts: [contracts/run.schema.json](contracts/run.schema.json),
 
 ## Runs
 
-A run is one execution of one agent version (or draft snapshot) on one input.
+A run is one execution of one agent version (or draft snapshot) on one input, or of one application version's
+workflow. A workflow run starts one **child run** per agent step (per element under `for_each`); child runs are
+ordinary agent runs that name their parent ([09-applications.md](09-applications.md#running)).
 
 | Field | Meaning |
 |---|---|
 | `id` | `run_<ulid>` |
 | `agent`, `agent_version`, `definition_hash` | What ran (agent runs) |
+| `application_version`, `definition_hash` | What ran (workflow runs); also set on an application's agent runs |
+| `parent_run_id`, `parent_step_id`, `item_index` | On child runs: the workflow run and step that started them |
+| `children` | On workflow runs: step, element, run id, agent and status of each child run |
 | `tool` | What ran (`tool_test` runs): `{name, version}` |
 | `mode` | `playground`, `application`, `eval`, `tool_test` |
 | `application_id` | For application runs |
@@ -36,7 +41,7 @@ One `jobs` table is the queue for all background work.
 
 | Kind | Payload | Enqueued by |
 |---|---|---|
-| `run` | run id | API (`POST /runs`) |
+| `run` | run id | API (`POST /runs`, `POST /applications/{app}/runs`). A workflow run's child runs execute inside its job, not as jobs of their own |
 | `feedback` | feedback id | API (`POST /feedback`) |
 | `eval` | eval run id | API (`POST /eval-runs`) |
 | `promotion` | memory scope | Feedback job |
@@ -53,8 +58,8 @@ runtime, never by tool or skill authors (tools may add `log` events through `Too
 | Kind | When | Key fields |
 |---|---|---|
 | `run_started`, `run_finished` | Run boundaries | status, usage |
-| `step_started`, `step_finished` | Each step (each `for_each` element has its own `item_index`) | step id, type, duration, output ref |
-| `model_call` | Each model call | model, tokens in/out, latency, cost (if the proxy reports it), skill sha256, **context breakdown**, tool calls requested, decision summary |
+| `step_started`, `step_finished` | Each step (each `for_each` element has its own `item_index`) | step id, type, duration, output ref; `child_run_id` on workflow agent steps |
+| `model_call` | Each model call | model, tokens in/out, latency, cost (if the proxy reports it), skill sha256, **context breakdown**, images in the context, tool calls requested, decision summary |
 | `tool_call` | Each tool call, from a tool step or from a model | tool name and exact version, args ref, result ref, status, duration, called_by (`step` / `model`) |
 | `memory_read` | `load_memory` and `recall_memory` | items with rank and score |
 | `memory_write` | `write_episode`, feedback job | item ids, kind |
@@ -66,7 +71,11 @@ Each event has `id`, `run_id`, `seq` (gapless per run), `parent_id` (the step or
 `item_index`, `ts`, `kind` and `data`. Large values go to blob storage with a checksum.
 
 **Context breakdown** on `model_call` events: estimated tokens per section — `preamble`, `skill`, `memory`, `inputs`,
-`tool_results`, `history` — so the run inspector can show what filled the context at every call.
+`tool_results`, `history`, `images` — so the run inspector can show what filled the context at every call. Images
+are estimated at a flat 1,000 tokens each; the proxy's reported `tokens_in` stays the real total.
+
+**Images** on `model_call` events list every image in that call's context: blob reference and the input `path` it
+came from. Events never hold image bytes; the inspector loads them through `GET /blobs/{id}`.
 
 Events record what happened and the decisions in structured fields. **Decision summary** on `model_call` events is
 the visible text the model returned alongside its tool calls, truncated to 2,000 characters; skills may ask for a

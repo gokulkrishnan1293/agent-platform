@@ -19,8 +19,11 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET | `/skills/{name}/diff?from=&to=` | Diff two versions |
 | GET, POST | `/agents` | List, create (creates an empty draft) |
 | GET | `/agents/{name}` | Agent with draft summary and versions |
+| PATCH | `/agents/{name}` | Rename: `{name}` → the agent under its new name. `409 name_taken`; `409 agent_in_use` while an application's draft or version uses it |
+| DELETE | `/agents/{name}` | Delete (archive) → `204`. `409 agent_in_use` with the applications whose live version runs it in `details` |
 | GET, PUT | `/agents/{name}/draft` | Read, save. Both return the definition and its validation: problems per step and field, and the typed references each step may use. A save stores the draft even when it has problems |
 | POST | `/agents/{name}/draft/from-version` | Replace the draft with a copy of a version |
+| POST | `/agents/{name}/copy` | New agent from this one: `{name, description?}` → `201` the new agent; its draft is this agent's newest version (or draft) without `eval_gate` ([03-agents.md](03-agents.md#versions-drafts-and-publishing)). `409 name_taken` |
 | GET | `/agents/{name}/draft/changes` | What publishing would do: changes against the latest version, proposed version, problems that block it |
 | POST | `/agents/{name}/draft/publish` | Publish; body: version number, note, `ungated` (required `true` when the agent has no gate). Refused with `gate_not_met` when the gate is not met → `201`, or `409 publish_refused` with one problem per reason in `details` |
 | GET | `/agents/{name}/versions/{v}` | One version |
@@ -33,12 +36,13 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | Method | Path | Does |
 |---|---|---|
 | POST | `/runs` | Start a run: `{agent, version or "draft", input, mode: "playground", session_id?, memory_mode?}` → `202 {run_id}` |
-| GET | `/runs` · `/runs/{id}` | List with filters; one run with output, usage, items |
+| GET | `/runs` · `/runs/{id}` | List with filters (`parent_run_id`; top-level runs only by default); one run with output, usage, items, and `children` for a workflow run |
 | GET | `/runs/{id}/events` | SSE with `Last-Event-ID` support and a final `done` event. Use `?after=seq` for up to 250 JSON events |
 | GET | `/runs/{id}/events/{event_id}/payload` | Full event data, including checksummed payloads stored outside Postgres |
-| POST | `/runs/{id}/cancel` | Request cancellation by the worker |
+| POST | `/runs/{id}/cancel` | Request cancellation by the worker; cancelling a workflow run cancels its child runs |
 | POST | `/sessions` · `DELETE /sessions/{id}` | Create with `{agent}` or end a playground session. Existing traces remain available |
-| POST | `/blobs` | Upload a file (multipart, field `file`) → `201` blob reference `{blob_id, sha256, mime, size}` for use in an input |
+| POST | `/blobs` | Upload a file (multipart, field `file`) → `201` blob reference `{blob_id, sha256, mime, size}` for use in an input. PNG, JPEG, WebP and GIF are recognised from the bytes and get that `mime` whatever the upload says; other files keep the upload's content type |
+| GET | `/blobs/{id}` | The blob's bytes with its stored `mime` (image previews in the UI); `404` when unknown |
 
 ## Memory
 
@@ -48,7 +52,7 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET | `/applications/{app}/agents/{name}/memory` | Application memory, filterable like the playground's |
 | POST | `/memory/{id}/approve` · `/retire` · `/address` | Reviewer actions |
 | PATCH | `/memory/{id}` | Edit text of a lesson or fact |
-| POST | `/memory` | Write a lesson or fact by hand: `{agent, application?, kind, text, keys?}`; with `application`, into that application's scope (the agent must be linked). `422 identifier_found` if the text fails the identifier check |
+| POST | `/memory` | Write a lesson or fact by hand: `{agent, application?, kind, text, keys?}`; with `application`, into that application's scope (a live version must have run the agent). `422 identifier_found` if the text fails the identifier check |
 | POST | `/agents/{name}/memory/reset` | Clear playground memory |
 
 ## Evaluation
@@ -69,9 +73,17 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 | Method | Path | Does |
 |---|---|---|
-| GET, POST | `/applications` · GET, PUT `/applications/{app}` | List, create `{name, description}`, read (with linked agents, their pins, policies and candidates to review), update `{description, status}` |
-| PUT | `/applications/{app}/agents/{name}` | Link or re-pin: `{version, memory_mode (on/off), feedback_policy?}`. `422 invalid_policy` when the policy does not fit the version; `409 version_deprecated` |
-| POST | `/applications/{app}/runs` | Run the pinned version: `{agent, input, case_key}` → `202 {run_id, agent_version}`. `409 application_paused` |
+| GET, POST | `/applications` · GET, PUT `/applications/{app}` | List, create `{name, description}` (creates an empty draft), read (with live version, draft summary, the agents the live version runs with their pins, policies and candidates to review), update `{description, status}` |
+| GET, PUT | `/applications/{app}/draft` | Read, save the definition. Both return it with its validation: problems per step and field, and the typed references each step may use. A save stores the draft even when it has problems |
+| POST | `/applications/{app}/draft/from-version` | Replace the draft with a copy of a version |
+| PATCH | `/applications/{app}` | Rename: `{name}` → the application under its new name. `409 name_taken`. The old name gets `404 application_not_found` afterwards |
+| DELETE | `/applications/{app}` | Delete (archive) → `204`; later calls for it get `404 application_not_found` ([09-applications.md](09-applications.md#versions-drafts-and-publishing)) |
+| POST | `/applications/{app}/copy` | New application from this one: `{name, description?}` → `201` the new application; its draft is this application's live version (or draft) ([09-applications.md](09-applications.md#versions-drafts-and-publishing)). `409 name_taken` |
+| GET | `/applications/{app}/draft/changes` | What publishing would do: changes against the live version, proposed version, problems that block it |
+| POST | `/applications/{app}/draft/publish` | Publish: `{version, note, ungated: true, make_live?}` (`make_live` defaults to `true`) → `201`, or `409 publish_refused` with one problem per reason |
+| GET | `/applications/{app}/versions` · `/applications/{app}/versions/{v}` | Versions, newest first, marking the live one; one version |
+| POST | `/applications/{app}/versions/{v}/make-live` | Make a published version live (also rollback); its agent steps' pins, memory modes and policies take effect. `409 version_deprecated`, `409 agent_version_missing` |
+| POST | `/applications/{app}/runs` | Run the live version's workflow: `{input, case_key}` → `202 {run_id, application_version}`. `409 application_paused`, `409 no_live_version` |
 | POST | `/applications/{app}/feedback` | Final answer for a case (feedback.schema.json#/$defs/request) → `202 {feedback_id, run_id, revision}`. `404 run_not_found` / `agent_not_linked`, `409 revision_conflict`, `422 invalid_final_answer` |
 | GET | `/applications/{app}/feedback` | Recent feedback with outcome counts, and cases awaiting feedback |
 | POST | `/runs/{id}/feedback` | Playground feedback: `{output}` in the agent's output contract → `202 {feedback_id}`. Slice 6. `409` for eval and `tool_test` runs or a run that did not succeed |

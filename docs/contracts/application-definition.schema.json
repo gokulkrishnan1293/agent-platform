@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "application-definition.schema.json",
+  "title": "Application definition",
+  "description": "An application draft or published version, as stored in application_drafts.definition / application_versions.definition: its workflow, each agent step pinning an agent version.",
+  "type": "object",
+  "required": [
+    "name",
+    "version",
+    "input_schema",
+    "output_schema",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "version": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/semver"
+        },
+        {
+          "const": "draft"
+        }
+      ]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "input_schema": {
+      "$ref": "common.schema.json#/$defs/json_schema",
+      "description": "Run input."
+    },
+    "output_schema": {
+      "$ref": "common.schema.json#/$defs/json_schema",
+      "description": "Run output."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "output": {
+      "description": "What becomes the workflow output: one reference, or an object of references. Default: the output of the only step no other step runs after.",
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/reference"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/reference"
+          }
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout_s": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "type": {
+          "enum": [
+            "agent",
+            "tool"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "after": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "Steps this one waits for; each must come earlier in the list. Omitted: the previous step. Empty: starts with the run."
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/value_or_reference"
+          }
+        },
+        "for_each": {
+          "$ref": "common.schema.json#/$defs/reference"
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "on_item_error": {
+          "enum": [
+            "fail",
+            "skip"
+          ],
+          "default": "fail"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "agent"
+            },
+            "agent": {
+              "$ref": "#/$defs/agent_ref",
+              "description": "The agent version this step runs as a child run."
+            },
+            "memory_mode": {
+              "enum": [
+                "on",
+                "off"
+              ],
+              "default": "on"
+            },
+            "feedback_policy": {
+              "$ref": "feedback.schema.json#/$defs/policy"
+            }
+          },
+          "required": [
+            "agent"
+          ],
+          "not": {
+            "required": [
+              "tool"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "tool"
+            },
+            "tool": {
+              "$ref": "common.schema.json#/$defs/tool_ref"
+            }
+          },
+          "required": [
+            "tool"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "agent"
+                ]
+              },
+              {
+                "required": [
+                  "memory_mode"
+                ]
+              },
+              {
+                "required": [
+                  "feedback_policy"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "agent_ref": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/slug"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/semver",
+          "description": "A published, not deprecated, version."
+        }
+      }
+    }
+  }
+}

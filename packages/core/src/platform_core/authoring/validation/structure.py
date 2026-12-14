@@ -1,10 +1,10 @@
-"""Shape checks: the draft against the agent-definition contract, with errors placed on steps."""
+"""Shape checks: a draft against its definition contract (agent or application), errors placed on steps."""
 
 from typing import Any
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from platform_core.authoring.validation.problem import Problem, error
 from platform_core.definitions.agents import AgentDefinition, AgentStep, Step
@@ -18,9 +18,9 @@ def step_label(raw: Any, index: int) -> str:
     return step_id if isinstance(step_id, str) and step_id else f"#{index + 1}"
 
 
-def shape_problems(definition: dict[str, Any]) -> list[Problem]:
+def shape_problems(definition: dict[str, Any], model: type[BaseModel] = AgentDefinition) -> list[Problem]:
     try:
-        AgentDefinition.model_validate(definition)
+        model.model_validate(definition)
     except ValidationError as invalid:
         return [_problem(definition, e) for e in invalid.errors()]
     return []
@@ -43,15 +43,15 @@ def _path(loc: list[Any]) -> str | None:
     return ".".join(str(part) for part in loc) or None
 
 
-def parse_steps(definition: dict[str, Any]) -> list[Step | None]:
+def parse_steps(definition: dict[str, Any], adapter: TypeAdapter[Any] = _STEP) -> list[Any]:
     """Each step parsed on its own, so one broken step doesn't hide problems in the others."""
     raw_steps = definition.get("steps")
     if not isinstance(raw_steps, list):
         return []
-    parsed: list[Step | None] = []
+    parsed: list[Any] = []
     for raw in raw_steps:
         try:
-            parsed.append(_STEP.validate_python(raw))
+            parsed.append(adapter.validate_python(raw))
         except ValidationError:
             parsed.append(None)
     return parsed

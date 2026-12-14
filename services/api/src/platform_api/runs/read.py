@@ -2,7 +2,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 
 from platform_api.errors import ApiError
-from platform_db.models import Agent, AgentVersion, Run, RunItem
+from platform_db.models import Agent, AgentVersion, ApplicationVersion, Run, RunItem
 
 
 def find_run(db, run_id):
@@ -28,6 +28,9 @@ def serialize(db, run, summary=None):
         "definition_hash",
         "application_id",
         "case_key",
+        "parent_run_id",
+        "parent_step_id",
+        "item_index",
     ]
     data = {key: getattr(run, key) for key in fields}
     if summary and run.agent_id:
@@ -36,8 +39,12 @@ def serialize(db, run, summary=None):
         agent = db.get(Agent, run.agent_id)
         version = db.get(AgentVersion, run.agent_version_id) if run.agent_version_id else None
         data.update(agent=agent.name, agent_version=version.version if version else "draft")
-    else:
+    elif run.tool_name:
         data["tool"] = {"name": run.tool_name, "version": run.tool_version}
+    if run.application_version_id:
+        data["application_version"] = db.get(ApplicationVersion, run.application_version_id).version
+    if run.application_version_id and not run.agent_id and summary is None:
+        data["children"] = children(db, run)
     if summary is None:
         items = db.scalars(
             select(RunItem).where(RunItem.run_id == run.id).order_by(RunItem.collection, RunItem.index)
@@ -48,3 +55,17 @@ def serialize(db, run, summary=None):
             items=[jsonable_encoder(item, exclude={"run_id"}, exclude_none=True) for item in items],
         )
     return {k: v for k, v in data.items() if v is not None}
+
+
+def children(db, run) -> list[dict]:
+    """A workflow run's child runs, in the order they started."""
+    query = (
+        select(Run.id, Run.parent_step_id, Run.item_index, Run.status, Agent.name)
+        .join(Agent, Agent.id == Run.agent_id)
+        .where(Run.parent_run_id == run.id)
+        .order_by(Run.queued_at, Run.parent_step_id, Run.item_index)
+    )
+    return [
+        dict(step_id=step, item_index=index, run_id=run_id, agent=agent, status=status)
+        for run_id, step, index, status, agent in db.execute(query)
+    ]

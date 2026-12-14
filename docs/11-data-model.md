@@ -16,7 +16,8 @@ creation time. `platform_core.ids` generates them.
 | `skl` | skill | `itm` | run item | `evc` | eval case |
 | `skv` | skill version | `ses` | session | `evr` | eval run |
 | `app` | application | `job` | job | `mem` | memory item |
-| `usr` | user | `blb` | blob | `doc` | document |
+| `apv` | application version | `blb` | blob | `doc` | document |
+| `usr` | user | | | | |
 
 The seeded phase-1 user is the exception: its id is `local`.
 
@@ -27,7 +28,7 @@ The seeded phase-1 user is the exception: its id is `local`.
 | `tools` | `name`, `version`, `description`, `tags[]`, `side_effects`, `input_schema`, `output_schema`, `code_hash`, `status`, `code_changed_at`, `synced_at` | PK (`name`, `version`). Written only by registry sync. Rows are never deleted: a tool gone from code becomes `missing`. |
 | `skills` | `id`, `name` (unique), `description`, `owner`, `created_at` | |
 | `skill_versions` | `id`, `skill_id`, `version` (int), `status` (`draft`/`published`), `body`, `sha256`, `note`, `created_by`, `created_at`, `published_at` | Unique (`skill_id`, `version`); at most one draft per skill (partial unique index). Published rows can be neither updated nor deleted (trigger). |
-| `agents` | `id`, `name` (unique), `description`, `owner`, `created_at`, `archived_at` | |
+| `agents` | `id`, `name`, `description`, `owner`, `created_at`, `archived_at` | `name` is unique among rows not archived (partial unique index), so a deleted agent's name can be reused. Rename changes `name`. |
 | `agent_drafts` | `agent_id` (PK), `definition`, `definition_hash`, `updated_by`, `updated_at`, `validation` | One per agent. |
 | `agent_versions` | `id`, `agent_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `note`, `gate_eval_run_id` | Unique (`agent_id`, `version`). Only `status` may change; any other update, and any delete, is refused (trigger). Tool versions resolved inside `definition`. `gate_eval_run_id` gets its foreign key in `0004_evals`. |
 | `agent_version_tools` | `agent_version_id`, `tool_name`, `tool_version` | Derived at publish; answers "which agents use this tool". FK to `tools`. |
@@ -37,14 +38,16 @@ The seeded phase-1 user is the exception: its id is `local`.
 
 | Table | Key columns |
 |---|---|
-| `applications` | `id`, `name` (unique), `description`, `status` (`active`/`paused`), `created_at` |
-| `application_agents` | `application_id`, `agent_id` (PK together), `pinned_version_id`, `memory_mode` (`on`/`off`), `feedback_policy` (null: agent defaults), `linked_at`, `updated_at` |
+| `applications` | `id`, `name` (unique among rows not archived), `description`, `status` (`active`/`paused`), `live_version_id`, `created_at`, `archived_at` (set by delete) |
+| `application_drafts` | `application_id` (PK), `definition`, `definition_hash`, `updated_by`, `updated_at`, `validation` |
+| `application_versions` | `id`, `application_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `note`. Unique (`application_id`, `version`). Only `status` may change; other updates and deletes are refused (trigger). |
+| `application_agents` | `application_id`, `agent_id` (PK together), `pinned_version_id`, `memory_mode` (`on`/`off`), `feedback_policy` (null: agent defaults), `linked_at`, `updated_at`. The platform's record of an agent the application runs; owns the memory scope. Written from the live version's agent steps when a version goes live, never edited directly. |
 
 ## Runs and events
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `runs` | `id`, `agent_id` (null for `tool_test`), `tool_name`, `tool_version` (`tool_test` only; FK to `tools`), `agent_version_id` (null for draft), `definition_hash`, `definition_snapshot` (draft runs), `mode`, `application_id`, `case_key`, `session_id`, `memory_mode`, `input`, `output`, `status`, `error`, `usage`, `created_by`, `queued_at`, `started_at`, `ended_at` | Index (`application_id`, `case_key`, `ended_at`). A check requires an agent or a tool, by mode. |
+| `runs` | `id`, `agent_id` (null for `tool_test`), `tool_name`, `tool_version` (`tool_test` only; FK to `tools`), `agent_version_id` (null for draft), `definition_hash`, `definition_snapshot` (draft runs), `mode`, `application_id`, `application_version_id`, `parent_run_id`, `parent_step_id`, `item_index`, `case_key`, `session_id`, `memory_mode`, `input`, `output`, `status`, `error`, `usage`, `created_by`, `queued_at`, `started_at`, `ended_at` | Index (`application_id`, `case_key`, `ended_at`); index (`parent_run_id`). A check requires an agent, a tool, or an application version with no agent (workflow runs), by mode. |
 | `run_items` | `run_id`, `item_id`, `collection`, `index`, `producer_step`, `item_index`, `memory_used[]` | One row per output item; written by `validate_output`. |
 | `run_events` | `id`, `run_id`, `seq`, `parent_id`, `step_id`, `item_index`, `kind`, `ts`, `duration_ms`, `data`, `blob_ref`, `blob_sha256` | Unique (`run_id`, `seq`). Index on (`data->>'tool'`, `ts`) for `tool_call` events (catalog metrics). Partition by month later. |
 | `sessions` | `id`, `agent_id`, `created_by`, `started_at`, `ended_at` | Playground sessions. |
@@ -91,3 +94,9 @@ There is no authentication in phase 1 ([12-api.md](12-api.md#auth)).
    them in slice 6).
 6. `0006_applications`: `applications`, `application_agents`; FKs from `memories`, `feedback` and `runs` to
    `applications`; index (`application_id`, `received_at`) on `feedback`. Arrives in slice 7.
+7. `0007_application_versions`: `application_drafts`, `application_versions` (with the immutability trigger),
+   `applications.live_version_id`; `runs.application_version_id`, `parent_run_id`, `parent_step_id`, `item_index`
+   and the widened check; a data step that gives each existing application version `0.1.0` with one agent step
+   per pinned agent (contracts built from the agents'), and makes it live. Arrives in slice 8.
+8. `0008_archive`: `applications.archived_at`; the unique constraints on `agents.name` and `applications.name`
+   become partial unique indexes over rows whose `archived_at` is null. Arrives in slice 8 (delete).

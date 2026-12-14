@@ -14,11 +14,12 @@ def skill_users(db: Session, skill: Skill) -> dict[str, list[str]]:
         .join(AgentVersionSkill, AgentVersionSkill.skill_version_id == SkillVersion.id)
         .join(AgentVersion, AgentVersion.id == AgentVersionSkill.agent_version_id)
         .join(Agent, Agent.id == AgentVersion.agent_id)
-        .where(SkillVersion.skill_id == skill.id)
+        .where(SkillVersion.skill_id == skill.id, Agent.archived_at.is_(None))
     )
     for version, agent, agent_version in db.execute(published):
         users.setdefault(str(version), set()).add(f"{agent}@{agent_version}")
     drafts = select(Agent.name, AgentDraft.definition).join(AgentDraft, AgentDraft.agent_id == Agent.id)
+    drafts = drafts.where(Agent.archived_at.is_(None))
     for agent, definition in db.execute(drafts):
         for step in definition.get("steps") or []:
             ref = step.get("skill") if isinstance(step, dict) else None

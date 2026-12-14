@@ -11,7 +11,7 @@ Contract: [contracts/memory-item.schema.json](contracts/memory-item.schema.json)
 | `playground/<agent>` | Playground runs of that agent, and feedback given in the playground | Playground runs of that agent |
 | `app/<application>/agent/<agent>` | That agent's runs in that application, and that application's feedback | That agent's runs in that application |
 
-- Scopes never share items. Linking an agent to an application starts that application's memory **empty**; nothing is
+- Scopes never share items. An agent's first live version in an application starts that application's memory **empty**; nothing is
   copied from the playground.
 - Playground memory is shared by everyone testing the agent, can be reset, and spans agent versions. A reset deletes
   the scope's memory items; runs, feedback and their outcomes stay.

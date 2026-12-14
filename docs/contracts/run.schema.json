@@ -5,9 +5,26 @@
   "type": "object",
   "required": ["id", "mode", "memory_mode", "status", "input"],
   "additionalProperties": false,
-  "if": { "properties": { "mode": { "const": "tool_test" } } },
-  "then": { "required": ["tool"], "not": { "required": ["agent"] } },
-  "else": { "required": ["agent", "definition_hash"], "not": { "required": ["tool"] } },
+  "oneOf": [
+    {
+      "title": "Agent run: one agent version or draft snapshot. Child runs of a workflow are agent runs with a parent.",
+      "properties": { "mode": { "enum": ["playground", "application", "eval"] } },
+      "required": ["agent", "definition_hash"],
+      "not": { "required": ["tool"] }
+    },
+    {
+      "title": "Workflow run: one application version's workflow.",
+      "properties": { "mode": { "const": "application" } },
+      "required": ["application_id", "application_version", "definition_hash", "case_key"],
+      "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["tool"] }, { "required": ["parent_run_id"] } ] }
+    },
+    {
+      "title": "tool_test run: one tool, called from the Tools catalog.",
+      "properties": { "mode": { "const": "tool_test" } },
+      "required": ["tool"],
+      "not": { "anyOf": [ { "required": ["agent"] }, { "required": ["application_version"] } ] }
+    }
+  ],
   "properties": {
     "id": { "$ref": "common.schema.json#/$defs/id" },
     "agent": { "$ref": "common.schema.json#/$defs/slug" },
@@ -22,6 +39,26 @@
     "definition_hash": { "$ref": "common.schema.json#/$defs/sha256" },
     "mode": { "enum": ["playground", "application", "eval", "tool_test"] },
     "application_id": { "$ref": "common.schema.json#/$defs/id" },
+    "application_version": { "$ref": "common.schema.json#/$defs/semver", "description": "The application version a workflow run, or an application's agent run, used." },
+    "parent_run_id": { "$ref": "common.schema.json#/$defs/id", "description": "On a child run: the workflow run that started it." },
+    "parent_step_id": { "type": "string", "description": "On a child run: the workflow step that started it." },
+    "item_index": { "type": ["integer", "null"], "description": "On a child run of a for_each step: the element's position." },
+    "children": {
+      "type": "array",
+      "description": "On a workflow run: its child runs, in step order.",
+      "items": {
+        "type": "object",
+        "required": ["step_id", "run_id", "agent", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "step_id": { "type": "string" },
+          "item_index": { "type": ["integer", "null"] },
+          "run_id": { "$ref": "common.schema.json#/$defs/id" },
+          "agent": { "$ref": "common.schema.json#/$defs/slug" },
+          "status": { "enum": ["queued", "running", "succeeded", "failed", "cancelled"] }
+        }
+      }
+    },
     "case_key": { "type": "string", "maxLength": 200 },
     "session_id": { "$ref": "common.schema.json#/$defs/id" },
     "memory_mode": { "enum": ["on", "frozen", "off"] },

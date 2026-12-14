@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from '../../lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../lib/api';
 import type { AgentDefinition, JsonSchema } from '../../lib/contracts';
 import type {
   AgentDetail,
@@ -15,6 +15,10 @@ const agent = (name: string) => `/agents/${encodeURIComponent(name)}`;
 export const getAgents = () => apiGet<AgentSummary[]>('/agents');
 export const createAgent = (name: string, description: string) =>
   apiPost<AgentSummary>('/agents', { name, description });
+export const copyAgent = (source: string, name: string, description: string) =>
+  apiPost<AgentSummary>(`${agent(source)}/copy`, { name, description });
+export const renameAgent = (source: string, name: string) => apiPatch<AgentSummary>(agent(source), { name });
+export const deleteAgent = (name: string) => apiDelete(agent(name));
 export const getAgent = (name: string) => apiGet<AgentDetail>(agent(name));
 export const getAgentVersion = (name: string, version: string) =>
   apiGet<AgentVersion>(`${agent(name)}/versions/${version}`);

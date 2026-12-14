@@ -1,12 +1,15 @@
 export { AgentMark } from './AgentMark';
 export { Button } from './Button';
 export { CodeBlock } from './CodeBlock';
+export { CopyDialog } from './CopyDialog';
+export { DeleteDialog } from './DeleteDialog';
 export { Drawer } from './Drawer';
 export { Field, INPUT_CLASS } from './Field';
 export { JsonEditor } from './JsonEditor';
 export { Modal } from './Modal';
 export { Panel } from './Panel';
 export { Pill, type PillTone } from './Pill';
+export { RenameDialog } from './RenameDialog';
 export { type Segment, SegmentedNav } from './SegmentedNav';
 export { StatusDot } from './StatusDot';
 export { type Tab, Tabs } from './Tabs';

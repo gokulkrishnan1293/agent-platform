@@ -5,10 +5,11 @@ from platform_core.authoring.validation.inputs import input_problems
 from platform_core.authoring.validation.problem import Problem, error, warning
 from platform_core.authoring.validation.schema_view import SchemaView
 from platform_core.authoring.validation.scope import Scope
-from platform_core.definitions.agents import AgentStep, Step
+from platform_core.definitions.agents import AgentStep, Step, StepBase
+from platform_core.definitions.applications import WorkflowStepBase
 
 
-def for_each_item(step: Step, scope: Scope) -> tuple[SchemaView | None, list[Problem]]:
+def for_each_item(step: StepBase | WorkflowStepBase, scope: Scope) -> tuple[SchemaView | None, list[Problem]]:
     """The element schema `$item` gets, and problems with the `for_each` reference."""
     if step.for_each is None:
         return None, []

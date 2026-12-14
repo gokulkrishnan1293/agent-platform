@@ -6,24 +6,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-Mutation = Callable[[dict[str, Any]], None]
-_DELETE = object()
-
-
-def change(*path: str | int, to: Any = _DELETE) -> Mutation:
-    """A mutation that sets (or, with no `to`, deletes) the value at `path`."""
-
-    def mutate(doc: dict[str, Any]) -> None:
-        parent: Any = doc
-        for key in path[:-1]:
-            parent = parent[key]
-        if to is _DELETE:
-            del parent[path[-1]]
-        else:
-            parent[path[-1]] = to
-
-    return mutate
-
+from .application_variants import APPLICATION_VARIANTS
+from .mutation import Mutation, change
 
 VARIANTS: dict[str, tuple[str, Mutation]] = {
     "input_bad_reference": ("agent-reader", change("steps", 0, "inputs", "document", to="$bogus.doc")),
@@ -63,7 +47,7 @@ VARIANTS: dict[str, tuple[str, Mutation]] = {
     ),
     "eval_case_bad_source": ("eval-case", change("source", to="import")),
     "skill_body_empty": ("skill-version", change("body", to="")),
-}
+} | APPLICATION_VARIANTS
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))

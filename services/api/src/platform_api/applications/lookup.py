@@ -3,8 +3,14 @@
 from sqlalchemy.orm import Session
 
 from platform_api.errors import ApiError
-from platform_db.models import Application, Run
-from platform_db.repositories.applications import Link, feedback_target, get_application, get_link
+from platform_db.models import Application, ApplicationVersion, Run
+from platform_db.repositories.applications import (
+    Link,
+    application_version,
+    feedback_target,
+    get_application,
+    get_link,
+)
 
 
 def find_application(db: Session, name: str) -> Application:
@@ -12,6 +18,14 @@ def find_application(db: Session, name: str) -> Application:
     if application is None:
         raise ApiError(404, "application_not_found", f"no application named {name}")
     return application
+
+
+def find_application_version(db: Session, application: Application, version: str) -> ApplicationVersion:
+    found = application_version(db, application, version)
+    if found is None:
+        message = f"application {application.name} has no version {version}"
+        raise ApiError(404, "application_version_not_found", message)
+    return found
 
 
 def find_link(db: Session, application: Application, agent: str) -> Link:

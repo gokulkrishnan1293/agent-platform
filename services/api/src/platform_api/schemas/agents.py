@@ -13,6 +13,10 @@ class AgentCreate(BaseModel):
     description: Annotated[str, Field(max_length=500)] = ""
 
 
+class AgentRename(BaseModel):
+    name: Slug
+
+
 class AgentOut(BaseModel):
     name: str
     description: str

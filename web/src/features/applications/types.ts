@@ -29,13 +29,18 @@ export type Application = {
   description: string | null;
   status: 'active' | 'paused';
   created_at: string;
+  /** The links, which follow the live version. */
   agents: LinkedAgent[];
+  live_version: string | null;
+  draft: DraftSummary | null;
 };
 
-export type LinkRequest = {
-  version: string;
-  memory_mode: 'on' | 'off';
-  feedback_policy?: FeedbackPolicy | null;
+export type DraftSummary = {
+  updated_at: string;
+  errors: number;
+  steps: number;
+  /** The draft differs from the live version (or nothing is live yet). */
+  unpublished_changes: boolean;
 };
 
 export type FeedbackRow = {

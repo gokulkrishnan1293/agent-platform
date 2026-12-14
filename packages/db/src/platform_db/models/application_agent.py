@@ -10,7 +10,7 @@ from platform_db.models.columns import CreatedAt
 
 
 class ApplicationAgent(Base):
-    """An agent linked to an application: the pinned version, its memory mode and feedback policy."""
+    """An agent linked to an application; owns its memory scope. Pin, mode, policy: from the live version."""
 
     __tablename__ = "application_agents"
     __table_args__ = (CheckConstraint("memory_mode IN ('on', 'off')", name="memory_mode"),)

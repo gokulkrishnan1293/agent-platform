@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from platform_core.definitions.agents import AgentDefinition
+from platform_core.definitions.applications import ApplicationDefinition
 from platform_core.definitions.common import Contract
 from platform_core.definitions.evals import EvalCase, EvalScoring
 from platform_core.definitions.feedback import FeedbackPolicy, FeedbackRequest, ItemOutcome
@@ -24,10 +25,12 @@ EXAMPLES = CONTRACTS / "examples"
 MANIFEST: dict[str, tuple[str, type[Contract]]] = {
     "agent-reader": ("agent-definition.schema.json", AgentDefinition),
     "agent-diagnosis": ("agent-definition.schema.json", AgentDefinition),
+    "application-appeal": ("application-definition.schema.json", ApplicationDefinition),
     "tool-read-page-map": ("tool-definition.schema.json", ToolDefinition),
     "skill-version": ("skill-version.schema.json", SkillVersion),
     "run": ("run.schema.json", Run),
     "run-tool-test": ("run.schema.json", Run),
+    "run-workflow": ("run.schema.json", Run),
     "run-event-model-call": ("run-event.schema.json", RunEvent),
     "memory-correction": ("memory-item.schema.json", MemoryItem),
     "memory-episode": ("memory-item.schema.json", MemoryItem),

@@ -8,6 +8,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from platform_core.definitions.agents import AgentDefinition, AgentStep, ToolStep, item_collections
+from platform_core.definitions.applications import ApplicationDefinition, WorkflowAgentStep
 from platform_core.definitions.memory import CorrectionBody, EpisodeBody, MemoryItem
 from platform_core.definitions.runs import ModelCallData, RunEvent
 
@@ -49,3 +50,18 @@ def test_event_data_and_memory_body_are_typed_by_kind(example: LoadExample) -> N
     episode = MemoryItem.model_validate(example("memory-episode")[0])
     assert isinstance(correction.typed_body(), CorrectionBody)
     assert isinstance(episode.typed_body(), EpisodeBody)
+
+
+def test_workflow_steps_are_typed_and_after_keeps_absent_apart_from_empty(example: LoadExample) -> None:
+    data = example("application-appeal")[0]
+    del data["steps"][1]["after"]
+    application = ApplicationDefinition.model_validate(data)
+    read, diagnoses, services, medications = application.steps
+    assert (
+        isinstance(read, WorkflowAgentStep) and read.agent.name == "reader" and read.agent.version == "1.0.0"
+    )
+    assert read.after == [] and diagnoses.after is None and services.after == ["read"]
+    assert isinstance(medications, WorkflowAgentStep) and medications.memory_mode == "off"
+    assert isinstance(services, WorkflowAgentStep) and services.memory_mode == "on"
+    assert isinstance(diagnoses, WorkflowAgentStep) and diagnoses.feedback_policy is not None
+    assert isinstance(application.output, dict)

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AgentMark, Tabs, CodeBlock } from '../../ui';
+import { useParams } from 'react-router-dom';
+import { Tabs, CodeBlock } from '../../ui';
 import { RunMetrics } from './RunMetrics';
 import { useTrace } from './useTrace';
-import { RunStatus, Cancel } from './RunStatus';
+import { RunHeading } from './RunHeading';
+import { WorkflowChildren } from './WorkflowChildren';
 import { Replay } from './Replay';
 import { Timeline } from './Timeline';
 import { EventDetail } from './EventDetail';
@@ -33,22 +34,9 @@ function Detail({ id }: { id: string }) {
   const current = events[selected - 1];
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-8">
-      <Link className="text-sm text-accent" to="/runs">
-        ← Run history
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        {run.agent && <AgentMark name={run.agent} />}
-        <h1 className="font-serif text-4xl tracking-tight break-all sm:text-5xl">
-          {run.agent ?? run.tool?.name}
-        </h1>
-        <span className="font-mono text-xs">{run.agent_version ?? run.tool?.version}</span>
-        <RunStatus status={run.status} />
-        <Cancel run={run} />
-        <span className="ml-auto text-xs break-all text-muted">
-          {run.mode} · {id}
-        </span>
-      </div>
-      <RunMetrics run={run} events={events} />{' '}
+      <RunHeading run={run} />
+      <RunMetrics run={run} events={events} />
+      {run.children && <WorkflowChildren run={run} events={events} />}
       {run.error && (
         <p role="alert" className="text-danger">
           {run.error.message}

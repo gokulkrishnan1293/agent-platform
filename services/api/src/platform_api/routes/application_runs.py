@@ -8,13 +8,13 @@ from jsonschema import Draft202012Validator
 from sqlalchemy import func, select
 
 from platform_api.applications import feedback_row, find_application, find_link, find_target
+from platform_api.applications.workflow_runs import start_workflow
 from platform_api.deps import Db, Models, User
 from platform_api.errors import ApiError
-from platform_api.runs import create_run, snapshot
 from platform_api.schemas.applications import ApplicationRunIn
 from platform_core.definitions.feedback import FeedbackPolicy, FeedbackRequest
 from platform_db.models import Agent, Feedback, FeedbackItem
-from platform_db.repositories.applications import awaiting_feedback
+from platform_db.repositories.applications import awaiting_feedback, live_version
 from platform_db.repositories.feedback import RevisionConflict, receive
 
 router = APIRouter(tags=["applications"])
@@ -22,24 +22,16 @@ router = APIRouter(tags=["applications"])
 
 @router.post("/applications/{name}/runs", status_code=202)
 def start(name: str, body: ApplicationRunIn, db: Db, models: Models, user: User):
-    """Runs the pinned version in the application's memory scope."""
+    """Runs the live version's workflow; each agent step runs its pinned agent as a child run."""
     application = find_application(db, name)
     if application.status != "active":
         raise ApiError(409, "application_paused", f"{application.name} is paused")
-    link = find_link(db, application, body.agent)
-    prepared = snapshot(db, models, link.agent.name, link.version.version)
-    run = create_run(
-        db,
-        user,
-        prepared,
-        body.input,
-        mode="application",
-        application_id=application.id,
-        memory_mode=link.row.memory_mode,
-        case_key=body.case_key,
-    )
+    live = live_version(db, application)
+    if live is None:
+        raise ApiError(409, "no_live_version", f"{application.name} has no published version yet")
+    run = start_workflow(db, models, user, application, live, body)
     db.commit()
-    return {"run_id": run.id, "agent_version": link.version.version}
+    return {"run_id": run.id, "application_version": live.version}
 
 
 @router.post("/applications/{name}/feedback", status_code=202)

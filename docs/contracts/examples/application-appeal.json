@@ -1,0 +1,121 @@
+{
+  "name": "appeal",
+  "version": "0.1.0",
+  "description": "Reads an ER record once, then finds diagnoses, services and medications in parallel.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "document"
+    ],
+    "properties": {
+      "document": {
+        "type": "object"
+      },
+      "billed_codes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "diagnoses",
+      "services",
+      "medications"
+    ],
+    "properties": {
+      "diagnoses": {
+        "type": "array"
+      },
+      "services": {
+        "type": "array"
+      },
+      "medications": {
+        "type": "array"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "read",
+      "type": "agent",
+      "agent": {
+        "name": "reader",
+        "version": "1.0.0"
+      },
+      "after": [],
+      "inputs": {
+        "document": "$input.document"
+      },
+      "memory_mode": "on"
+    },
+    {
+      "id": "diagnoses",
+      "type": "agent",
+      "agent": {
+        "name": "diagnosis",
+        "version": "1.2.0"
+      },
+      "after": [
+        "read"
+      ],
+      "inputs": {
+        "document_id": "$steps.read.document_id",
+        "billed_codes": "$input.billed_codes"
+      },
+      "memory_mode": "on",
+      "feedback_policy": {
+        "key": "case_key",
+        "window_days": 30,
+        "collections": {
+          "diagnoses": {
+            "match": [
+              "code"
+            ],
+            "producer_step": "find_diagnoses"
+          }
+        }
+      }
+    },
+    {
+      "id": "services",
+      "type": "agent",
+      "agent": {
+        "name": "service",
+        "version": "0.3.0"
+      },
+      "after": [
+        "read"
+      ],
+      "inputs": {
+        "document_id": "$steps.read.document_id"
+      }
+    },
+    {
+      "id": "medications",
+      "type": "agent",
+      "agent": {
+        "name": "mar",
+        "version": "0.2.0"
+      },
+      "after": [
+        "read"
+      ],
+      "inputs": {
+        "document_id": "$steps.read.document_id"
+      },
+      "memory_mode": "off"
+    }
+  ],
+  "output": {
+    "diagnoses": "$steps.diagnoses.diagnoses",
+    "services": "$steps.services.services",
+    "medications": "$steps.medications.medications"
+  },
+  "limits": {
+    "timeout_s": 900
+  }
+}

@@ -11,6 +11,7 @@ class IdPrefix(StrEnum):
     SKILL = "skl"
     SKILL_VERSION = "skv"
     APPLICATION = "app"
+    APPLICATION_VERSION = "apv"
     USER = "usr"
     RUN = "run"
     RUN_EVENT = "evt"

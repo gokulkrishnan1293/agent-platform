@@ -10,6 +10,7 @@ from platform_db.repositories.jobs import owned
 from platform_db.repositories.runs import append
 from platform_worker.episode import maybe_write_episode
 from platform_worker.run_items import write_items
+from platform_worker.settle import settle_children
 
 
 class BudgetExceeded(Exception):
@@ -54,14 +55,17 @@ def finish(engine, work, output=None, error=None, retry=False, citations=None):
             run.status, run.error = "failed", error
         else:
             run.status, run.output = "succeeded", output
-            write_items(db, run, work.definition, citations or {})
+            if run.agent_id:
+                write_items(db, run, work.definition, citations or {})
             append(db, run, "validation", {"passed": True})
         if run.mode == "eval":
             db.add(Job(id=new_id(IdPrefix.JOB), kind="eval", payload={"run_id": run.id}))
+        if run.agent_id is None:
+            settle_children(db, run)
         job.status = "failed" if run.status == "failed" else "succeeded"
         run.ended_at = now
         duration = int((now - run.started_at).total_seconds() * 1000)
         run.usage = {**(run.usage or {}), "duration_ms": duration}
-        if run.status == "succeeded":
+        if run.status == "succeeded" and run.agent_id:
             maybe_write_episode(db, run, work.definition)
         append(db, run, "run_finished", dict(status=run.status, usage=run.usage))

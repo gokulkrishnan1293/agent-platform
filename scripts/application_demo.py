@@ -1,5 +1,6 @@
-"""Create a sample application against a local API: link sample.coder with a feedback policy whose mapper
-reads the consuming system's format, run one case and send its final answer. Run playground_demo.py first."""
+"""Create a sample application against a local API: a one-step workflow running sample.coder with a feedback
+policy whose mapper reads the consuming system's format; run one case and send its final answer.
+Run playground_demo.py first."""
 
 import sys
 import time
@@ -24,12 +25,24 @@ def wait(api: httpx.Client, run_id: str) -> dict:
     raise TimeoutError(f"run {run_id} did not finish; is the worker running?")
 
 
+def workflow(api: httpx.Client) -> dict:
+    """The coder alone, with its own contracts: each input field comes from the run input of the same name."""
+    contracts = api.get(f"/agents/{AGENT}/versions/1.0.0").raise_for_status().json()["definition"]
+    inputs = {name: f"$input.{name}" for name in contracts["input_schema"].get("properties") or {}}
+    step = {"id": "code", "type": "agent", "agent": {"name": AGENT, "version": "1.0.0"}, "inputs": inputs}
+    step["feedback_policy"] = POLICY
+    return {key: contracts[key] for key in ("input_schema", "output_schema")} | {"steps": [step]}
+
+
 def main(api: httpx.Client, case_key: str = "CLAIM-1") -> None:
     if api.get(f"/applications/{APP}").status_code == 404:
         api.post("/applications", json={"name": APP, "description": "Sample consumer"}).raise_for_status()
-    link = {"version": "1.0.0", "feedback_policy": POLICY}
-    api.put(f"/applications/{APP}/agents/{AGENT}", json=link).raise_for_status()
-    body = {"agent": AGENT, "case_key": case_key, "input": {"pages": [{"page": 1, "text": "Chest pain"}]}}
+    api.put(f"/applications/{APP}/draft", json={"definition": workflow(api)}).raise_for_status()
+    changes = api.get(f"/applications/{APP}/draft/changes").raise_for_status().json()
+    if not changes["same_as_live"]:
+        version = {"version": changes["proposed_version"], "ungated": True, "note": "demo workflow"}
+        api.post(f"/applications/{APP}/draft/publish", json=version).raise_for_status()
+    body = {"case_key": case_key, "input": {"pages": [{"page": 1, "text": "Chest pain"}]}}
     run = wait(api, api.post(f"/applications/{APP}/runs", json=body).raise_for_status().json()["run_id"])
     print(f"run {run['id']} {run['status']}")
     answer = {"final_codes": [{"code": "sample", "quote": "page 1: chest pain"}], "decision": "uphold"}

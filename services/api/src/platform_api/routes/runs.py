@@ -1,7 +1,7 @@
 import itertools
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import defer
 
 from platform_api.deps import Db, Models, User
@@ -26,6 +26,7 @@ def recent(
     mode: str | None = None,
     application_id: str | None = None,
     session_id: str | None = None,
+    parent_run_id: str | None = None,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ):
@@ -48,6 +49,7 @@ def recent(
     ]:
         if value:
             query = query.where(field == value)
+    query = query.where(Run.parent_run_id == parent_run_id if parent_run_id else Run.parent_run_id.is_(None))
     rows = db.execute(query.order_by(Run.queued_at.desc(), Run.id).offset(offset).limit(limit))
     return [serialize(db, row, summary=(name, version_id)) for row, name, version_id in rows]
 
@@ -60,17 +62,21 @@ def read(run_id: str, db: Db):
 @router.post("/runs/{run_id}/cancel", status_code=202)
 def cancel(run_id: str, db: Db):
     find_run(db, run_id)
-    job = db.scalar(
+    child_ids = select(Run.id).where(Run.parent_run_id == run_id)
+    jobs = db.scalars(
         select(Job)
         .where(
-            Job.kind == "run", Job.payload["run_id"].astext == run_id, Job.status.in_(["queued", "running"])
+            Job.kind == "run",
+            or_(Job.payload["run_id"].astext == run_id, Job.payload["run_id"].astext.in_(child_ids)),
+            Job.status.in_(["queued", "running"]),
         )
         .with_for_update()
-    )
-    if job:
+    ).all()
+    for job in jobs:
         job.payload = job.payload | {"cancel": True}
-        db.commit()
-    return {"run_id": run_id, "requested": bool(job)}
+    db.commit()
+    own = any(job.payload["run_id"] == run_id for job in jobs)
+    return {"run_id": run_id, "requested": own}
 
 
 @router.get("/agents/{name}/graph")

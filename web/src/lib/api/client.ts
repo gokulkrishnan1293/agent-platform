@@ -27,6 +27,7 @@ async function request<T>(method: string, path: string, init: RequestInit, accep
     const message = body.error?.message ?? `${method} ${path} failed with ${response.status}`;
     throw new ApiError(response.status, message, body.error?.code, body.error?.details);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

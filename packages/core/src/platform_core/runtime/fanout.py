@@ -1,12 +1,13 @@
 """Fan out via Send, then restore input order at the superstep barrier."""
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Any, TypedDict
 
 from langgraph.types import Overwrite, Send
 
-from platform_core.definitions.agents import Step
-from platform_core.runtime.execute import Executor
+from platform_core.definitions.agents import StepBase
+from platform_core.definitions.applications import WorkflowStepBase
 from platform_core.runtime.state import Part, State, StepFailure, resolve
 
 
@@ -16,8 +17,12 @@ class Work(TypedDict):
     error: str | None
 
 
+StepRunner = Callable[[Any, dict[str, Any], int | None], Awaitable[Any]]
+"""Runs one step (an agent's or a workflow's) for one element."""
+
+
 class FanOut:
-    def __init__(self, step: Step, execute: Executor) -> None:
+    def __init__(self, step: StepBase | WorkflowStepBase, execute: StepRunner) -> None:
         self.step = step
         self.execute = execute
         self.slots = asyncio.Semaphore(step.max_concurrency)

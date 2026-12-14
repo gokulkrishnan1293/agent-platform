@@ -10,7 +10,7 @@ from platform_db.models import Episode
 from platform_worker import ensure_maintenance, process_maintenance
 from services.api.tests.memory.support import AGENT, drain
 
-from .support import POLICY, app_memory, app_run, final_answer, setup
+from .support import POLICY, app_memory, app_run, final_answer, one_step, publish, setup
 
 pytestmark = pytest.mark.db
 
@@ -54,14 +54,17 @@ def test_feedback_needs_a_linked_agent_a_run_and_a_fitting_answer(client):
 
 def test_a_policy_must_fit_the_pinned_version(client):
     setup(client)
-    url = f"/applications/claims/agents/{AGENT}"
     bad = dict(POLICY, collections={"codes": {"match": ["code"]}}, mapper={"name": "nope", "version": "1"})
-    refused = client.put(url, json={"version": "1.0.0", "feedback_policy": bad})
-    assert refused.status_code == 422 and refused.json()["error"]["code"] == "invalid_policy"
-    assert [p["path"] for p in refused.json()["error"]["details"]] == ["collections.codes", "mapper"]
+    problems = one_step(client, "claims", feedback_policy=bad)["problems"]
+    fields = [p["field"] for p in problems if p["code"] == "invalid_policy"]
+    assert fields == ["feedback_policy.collections.codes", "feedback_policy.mapper"]
     step = dict(POLICY, collections={"findings": {"match": ["code"], "producer_step": "nowhere"}})
-    assert client.put(url, json={"version": "1.0.0", "feedback_policy": step}).status_code == 422
-    assert client.put(url, json={"version": "9.9.9"}).status_code == 404
+    assert one_step(client, "claims", feedback_policy=step)["problems"][0]["code"] == "invalid_policy"
+    refused = client.post("/applications/claims/draft/publish", json={"version": "0.2.0", "ungated": True})
+    assert refused.status_code == 409
+    unknown = {"id": "x", "type": "agent", "agent": {"name": AGENT, "version": "9.9.9"}}
+    missing = client.put("/applications/claims/draft", json={"definition": {"steps": [unknown]}}).json()
+    assert "agent_version_not_found" in {p["code"] for p in missing["validation"]["problems"]}
 
 
 def test_the_window_sets_review_due_and_maintenance_marks_unreviewed(client):
@@ -93,13 +96,13 @@ def test_repinning_keeps_memory_and_playground_memory_stays_out(client):
     done = app_run(client, "claims", "C-4")
     assert done["items"][0]["memory_used"] == [own["id"]]
     assert playground["id"] not in done["items"][0]["memory_used"]
-    url = f"/applications/claims/agents/{AGENT}"
-    off = client.put(url, json={"version": "1.0.0", "memory_mode": "off", "feedback_policy": POLICY})
-    assert off.json()["memory_mode"] == "off"
+    one_step(client, "claims", memory_mode="off", feedback_policy=POLICY)
+    assert client.get(f"/runs/{app_run(client, 'claims', 'C-6')['id']}").json()["memory_mode"] == "on"
+    publish(client, "claims")
     assert client.get(f"/runs/{app_run(client, 'claims', 'C-5')['id']}").json()["memory_mode"] == "off"
     assert [m["id"] for m in app_memory(client, "claims", kind="lesson")] == [own["id"]]
     client.put("/applications/claims", json={"status": "paused"})
-    paused = client.post("/applications/claims/runs", json={"agent": AGENT, "case_key": "x", "input": {}})
+    paused = client.post("/applications/claims/runs", json={"case_key": "x", "input": {}})
     assert paused.status_code == 409
 
 

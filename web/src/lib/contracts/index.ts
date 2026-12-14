@@ -11,3 +11,9 @@ export type {
   ToolStep,
 } from './agentDefinition';
 export { sampleValue } from './sampleValue';
+export type {
+  ApplicationDefinition,
+  WorkflowAgentStep,
+  WorkflowStep,
+  WorkflowToolStep,
+} from './applicationDefinition';

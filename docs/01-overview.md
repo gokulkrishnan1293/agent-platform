@@ -14,20 +14,22 @@ application: it is what we build and measure the platform against, not what the 
 - Tool registry: Python tools with typed contracts, versions, sync to Postgres, catalog and "try it".
 - Skills: versioned markdown, edited and diffed in the UI.
 - Agents: definitions stored in Postgres; linear steps (tool steps, agent steps, `for_each`); draft → eval → publish.
-- Runtime: LangGraph graph built from the agent version; models through `langchain-litellm`; background worker.
+- Runtime: LangGraph graph built from the agent version; models through `langchain-litellm`; background worker;
+  images in agent step inputs shown to the model.
 - Observability: an event per step, model call, tool call and memory read; live streaming; run inspector.
 - Memory: playground and application scopes; episodes, corrections, lessons, facts; delayed feedback.
 - Evaluation: eval sets fed at any time, built-in and tool scorers, version comparison, publish gate.
-- Applications (minimal): pinned agent versions, their own memory, a feedback policy, a feedback API.
+- Applications: built like agents, as a workflow of agent steps (each pinning an agent version) and tool steps,
+  linear or parallel; draft → publish; their own memory per agent, feedback policies, a feedback API.
 - UI: Agent Studio (builder with React Flow, skill editor, contract editor, playground, memory, evals, versions),
-  Tools catalog, Applications, Runs.
+  Tools catalog, Applications (with a workflow builder on the same canvas), Runs.
 
 ## Not in phase 1
 
 Recorded in [decisions/0013](decisions/0013-deferred-from-spec-v2.md) with the reason for each:
 
-- Composing several agents into one flow inside an application (flows, merge/reconcile nodes, canvas for flows).
-- Branches inside an agent's step list.
+- Conditional branches, in agents or workflows. (Workflows have parallel steps; every step still runs.)
+- Parallel steps inside an agent's step list (agents stay linear; [0006](decisions/0006-linear-steps.md)).
 - Embeddings and vector recall (pgvector is installed but unused).
 - Reflection model call after runs.
 - App-shared memory and promotion across applications.

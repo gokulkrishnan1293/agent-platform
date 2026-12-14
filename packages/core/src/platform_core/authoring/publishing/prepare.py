@@ -39,11 +39,7 @@ def prepare_publish(
     check_models: bool,
 ) -> PublishPlan:
     """The version to store, or PublishRefused with every reason. `check_models` is off without a proxy."""
-    problems = [p for p in report.problems if p.severity == "error"]
-    if not SEMVER.match(version):
-        problems.append(error("bad_version", f"{version} is not a semver version like 1.2.0"))
-    elif latest is not None and semver_key(version) <= semver_key(latest):
-        problems.append(error("bad_version", f"{version} must be newer than {latest}"))
+    problems = [p for p in report.problems if p.severity == "error"] + version_problems(version, latest)
     definition = copy.deepcopy(draft) | {"version": version}
     steps = definition.get("steps") or []
     skills: list[tuple[str, int]] = []
@@ -56,11 +52,20 @@ def prepare_publish(
             skills.append((skill["name"], skill["version"]))
     if check_models:
         problems += _model_problems(definition, catalog)
-    tools = _resolve_tools(steps, catalog)
+    tools = resolve_tools(steps, catalog)
     if problems:
         raise PublishRefused(problems)
     plan_tools = sorted(set(tools))
     return PublishPlan(version, definition, definition_hash(definition), plan_tools, sorted(set(skills)))
+
+
+def version_problems(version: str, latest: str | None) -> list[Problem]:
+    """A publish version must be semver and newer than the latest published one."""
+    if not SEMVER.match(version):
+        return [error("bad_version", f"{version} is not a semver version like 1.2.0")]
+    if latest is not None and semver_key(version) <= semver_key(latest):
+        return [error("bad_version", f"{version} must be newer than {latest}")]
+    return []
 
 
 def _model_problems(definition: dict[str, Any], catalog: DraftCatalog) -> list[Problem]:
@@ -74,7 +79,7 @@ def _model_problems(definition: dict[str, Any], catalog: DraftCatalog) -> list[P
     return [error("model_not_listed", f"the proxy doesn't list {name}") for name in unlisted]
 
 
-def _resolve_tools(steps: list[dict[str, Any]], catalog: DraftCatalog) -> list[tuple[str, str]]:
+def resolve_tools(steps: list[dict[str, Any]], catalog: DraftCatalog) -> list[tuple[str, str]]:
     """Rewrite every tool reference in place to its exact version; returns what was resolved."""
     refs = [s["tool"] for s in steps if s.get("type") == "tool"]
     refs += [ref for s in steps if s.get("type") == "agent" for ref in s.get("tools") or []]

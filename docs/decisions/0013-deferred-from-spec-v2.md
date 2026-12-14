@@ -1,6 +1,6 @@
 # 0013 Deferred or dropped from SPEC_v2
 
-Status: Accepted · 2026-12-14
+Status: Accepted · 2026-12-14 · Row "Flows, Reconcile, merge node, Application Studio pipeline" superseded by [0016](0016-application-workflows.md)
 
 | SPEC_v2 item | Now | Why |
 |---|---|---|

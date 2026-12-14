@@ -31,14 +31,14 @@ def summarize_changes(
         for side in ("input", "output"):
             key = f"{side}_schema"
             breaking += breaking_changes(old.get(key) or {}, draft.get(key) or {}, side)
-    old_steps, new_steps = _steps(old), _steps(draft)
+    old_steps, new_steps = steps_by_id(old), steps_by_id(draft)
     old_skills, new_skills = _skills(old_steps), _skills(new_steps)
     skills = [
         f"{step}: {old_skills.get(step, 'none')} → {skill}"
         for step, skill in new_skills.items()
         if base is not None and old_skills.get(step) != skill
     ]
-    old_tools, new_tools = _tools(old_steps), _tools(new_steps)
+    old_tools, new_tools = tool_keys(old_steps), tool_keys(new_steps)
     old_model, new_model = _model(old), _model(draft)
     return PublishChanges(
         base_version=base_version,
@@ -53,7 +53,7 @@ def summarize_changes(
     )
 
 
-def _steps(definition: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def steps_by_id(definition: dict[str, Any]) -> dict[str, dict[str, Any]]:
     steps = definition.get("steps") or []
     return {s["id"]: s for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str)}
 
@@ -63,7 +63,7 @@ def _skills(steps: dict[str, dict[str, Any]]) -> dict[str, str]:
     return {sid: f"{ref['name']} v{ref['version']}" for sid, ref in found.items() if isinstance(ref, dict)}
 
 
-def _tools(steps: dict[str, dict[str, Any]]) -> set[str]:
+def tool_keys(steps: dict[str, dict[str, Any]]) -> set[str]:
     refs = [s["tool"] for s in steps.values() if isinstance(s.get("tool"), dict)]
     refs += [ref for s in steps.values() for ref in s.get("tools") or [] if isinstance(ref, dict)]
     return {f"{ref.get('name')}@{str(ref.get('version', '')).split('.')[0]}" for ref in refs}

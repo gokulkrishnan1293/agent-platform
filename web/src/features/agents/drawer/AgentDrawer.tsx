@@ -10,6 +10,9 @@ import { getDraft } from '../api';
 import { stepSkills } from '../definitionFacts';
 import { useAgent, useAgentVersion } from '../hooks/useAgents';
 import { ContractView } from './ContractView';
+import { CopyAgent } from './CopyAgent';
+import { DeleteAgent } from './DeleteAgent';
+import { RenameAgent } from './RenameAgent';
 import { CallIt } from './CallIt';
 import { OverviewTab } from './OverviewTab';
 import { StepsList } from './StepsList';
@@ -65,6 +68,9 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
         >
           Run evals
         </Link>
+        {agent.data && <CopyAgent agent={agent.data} />}
+        <RenameAgent key={name} name={name} />
+        <DeleteAgent name={name} />
       </div>
     </>
   );

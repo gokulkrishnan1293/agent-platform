@@ -6,10 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from platform_api.errors import add_error_handlers
 from platform_api.routes import (
     agent_drafts,
+    agent_lifecycle,
     agent_versions,
     agents,
+    application_drafts,
+    application_lifecycle,
     application_memory,
     application_runs,
+    application_versions,
     applications,
     blobs,
     eval_cases,
@@ -49,6 +53,7 @@ def create_app() -> FastAPI:
         models,
         skills,
         agents,
+        agent_lifecycle,
         agent_drafts,
         agent_versions,
         schema_checks,
@@ -58,6 +63,9 @@ def create_app() -> FastAPI:
         memory,
         feedback,
         applications,
+        application_lifecycle,
+        application_drafts,
+        application_versions,
         application_runs,
         application_memory,
     ):

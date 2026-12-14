@@ -35,8 +35,9 @@ export function ApplicationsPage() {
             <Panel>
               <h2 className="font-serif text-3xl">Applications</h2>
               <p className="mt-2 text-sm text-muted">
-                An application pins agent versions, owns their memory and sets how its final answers are
-                compared. Create one, link a published agent, then call it from the consuming system.
+                An application is a workflow of published agents and tools, built like an agent: steps in
+                order or in parallel, each agent pinned at a version, with its own memory and feedback. Create
+                one, build it, publish it, then call it from the consuming system.
               </p>
             </Panel>
           )

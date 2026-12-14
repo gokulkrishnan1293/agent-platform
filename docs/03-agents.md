@@ -40,7 +40,7 @@ Calls one tool, always. No model.
 A model with a skill and a set of allowed tools. The runtime runs a loop:
 
 1. Build the context: platform preamble + skill body + "What you've learned" (memory, if this step receives it) +
-   the step inputs as JSON.
+   the step inputs as JSON, followed by any [images](#images) in them.
 2. Call the model with the allowed tools **plus `submit_output`**, a tool the runtime adds whose arguments are the
    step's output schema.
 3. Run any tool calls, append results, repeat.
@@ -64,6 +64,31 @@ A model with a skill and a set of allowed tools. The runtime runs a loop:
 
 Using `submit_output` instead of free-text JSON means the loop has one clear end, the output is always validated,
 and the same code works for every provider LiteLLM supports.
+
+### Images
+
+An agent step can show images to the model ([decisions/0017](decisions/0017-images-to-the-model.md)). An image is a
+blob reference (`blob_id`, `sha256`, `mime`) whose `mime` is `image/png`, `image/jpeg`, `image/webp` or
+`image/gif`. Nothing in the definition marks a field as an image: the value decides, so an input contract only
+needs a `blob_ref` field.
+
+- **Where they come from.** Every image reference in the step's resolved inputs, at any depth and inside lists
+  (the run input, an earlier step's output, `$item`), is added to the first message after the inputs' JSON, in
+  path order. Each image is preceded by a text label with its path and id (`Image inputs.photo (blb_…)`). The JSON
+  keeps the reference, so the model can still pass it to a tool.
+- **Only inputs.** Tool results stay JSON text: an image reference in a tool's result is not shown to the model.
+  Images created by tools during a step come later ([decisions/0017](decisions/0017-images-to-the-model.md)).
+- **Checks.** When the context is built each image is read through the object store; its sha256 must match and
+  its bytes must have the declared type's file signature. Limits: `IMAGE_MAX_BYTES` per image (default 5 MiB) and
+  `IMAGE_MAX_COUNT` per step (default 20). Any failure fails the step with `image_invalid`, before the first model
+  call.
+- **How they are sent.** As OpenAI-style `image_url` content parts with a base64 `data:` URL, which LiteLLM
+  translates for each provider. They are part of the first message, so every turn of the step sends them.
+- **Model support.** The model must accept images; the proxy's model list doesn't say which do. A model that
+  refuses them fails the call with the proxy's message. There is no publish-time check
+  ([open question 19](open-questions.md)).
+- **Fake mode** accepts image parts and ignores their content; its decision summary says how many images it was
+  given.
 
 ### `for_each`
 
@@ -152,6 +177,19 @@ draft ──save──► draft ──eval run passes gate──► publish ─�
 - Versions are never deleted while an application pins them or runs reference them; they can be **deprecated**.
 - Playground runs may use the draft or any version. Application runs use the pinned version only. Eval runs use a
   draft snapshot or a version.
+- **Copy** creates a new agent whose draft is the source's newest published version (its draft when it has none)
+  under the new name and description. The copy has no versions until it is published, and it starts without
+  `eval_gate`: eval sets belong to the source and are not copied. Memory, runs, eval runs and feedback are never
+  copied. Pinned tool and skill versions stay as they were.
+- **Rename** changes the agent's name; its id, versions, runs, eval sets and memory stay with it, and the draft
+  takes the new name. Published versions keep the name they were published under inside their (immutable)
+  definition; everything else shows the current name. Applications pin agents by name, so a rename is refused
+  (`409 agent_in_use`) while any application's draft or version uses the agent. The new name must be free.
+- **Delete** archives the agent: it leaves lists, the builder palette and every lookup by name (`404`), and its
+  name is free for a new agent. Versions, runs, eval sets, memory and feedback are kept, and its runs still open in
+  the inspector. Delete is refused (`409 agent_in_use`, naming the applications) while an application's live
+  version runs the agent. Application drafts that use it show a problem on the step, and an application version
+  that pins it can no longer be made live (`409 agent_version_missing`). There is no undelete in phase 1.
 
 ## How a run executes
 

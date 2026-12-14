@@ -114,7 +114,8 @@ Dependency direction is one way: `tools → core`, `db → core`, `api → core,
 - `make db-up` starts Postgres in Docker; `make migrate` runs `alembic upgrade head`.
 - `make dev` runs API (:8000), worker and Vite (:5173).
 - `.env` holds `DATABASE_URL`, `LLM_MODE` (`proxy` or `fake`), `LLM_BASE_URL` (the company LiteLLM proxy),
-  `OKTA_TOKEN_URL` / `OKTA_CLIENT_ID` / `OKTA_CLIENT_SECRET` / `OKTA_SCOPE` (the proxy client), `BLOB_DIR`, `CORS_ORIGINS`. `.env` is
+  `OKTA_TOKEN_URL` / `OKTA_CLIENT_ID` / `OKTA_CLIENT_SECRET` / `OKTA_SCOPE` (the proxy client), `BLOB_DIR`,
+  `IMAGE_MAX_BYTES` / `IMAGE_MAX_COUNT` (images per model call, [03-agents.md](03-agents.md#images)), `CORS_ORIGINS`. `.env` is
   git-ignored; `.env.example` lists the names with no values. Until the Okta values are filled in, run with
   `LLM_MODE=fake`; the model picker then shows free text.
 - Synthetic sample documents live in `data/samples/`. No real patient data anywhere in the repo or the dev database.

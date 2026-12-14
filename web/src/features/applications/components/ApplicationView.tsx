@@ -1,16 +1,27 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Pill, type Tab, Tabs } from '../../../ui';
+import { type Tab, Tabs } from '../../../ui';
 import { ComingInSlice } from '../../studio';
+import {
+  WorkflowBuild,
+  WorkflowContract,
+  WorkflowPublishDialog,
+  WorkflowVersions,
+  useWorkflowEditor,
+  useWorkflowVersion,
+} from '../../workflows';
 import { useApplication } from '../hooks/useApplications';
-import { AgentsTab } from './AgentsTab';
+import { ApplicationHeader } from './ApplicationHeader';
 import { FeedbackTab } from './FeedbackTab';
 import { MemoryPanel } from './MemoryPanel';
 import { RunsTab } from './RunsTab';
 import { SettingsTab } from './SettingsTab';
 
-type TabId = 'agents' | 'memory' | 'feedback' | 'evals' | 'runs' | 'settings';
+type TabId = 'build' | 'contract' | 'versions' | 'memory' | 'feedback' | 'evals' | 'runs' | 'settings';
 const TABS: Tab<TabId>[] = [
-  { id: 'agents', label: 'Agents' },
+  { id: 'build', label: 'Build' },
+  { id: 'contract', label: 'Contract' },
+  { id: 'versions', label: 'Versions' },
   { id: 'memory', label: 'Memory' },
   { id: 'feedback', label: 'Feedback' },
   { id: 'evals', label: 'Evals' },
@@ -18,38 +29,67 @@ const TABS: Tab<TabId>[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-/** One application: header, then its tabs (docs/10-ui.md#applications). */
+/** One application: header, then its tabs; Build edits the draft workflow (docs/10-ui.md#applications). */
 export function ApplicationView({ name }: { name: string }) {
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as TabId | null) ?? 'agents';
+  const tab = (params.get('tab') as TabId | null) ?? 'build';
+  const viewing = params.get('version');
+  const go = (next: TabId, version: string | null = viewing) =>
+    setParams({ app: name, tab: next, ...(version ? { version } : {}) }, { replace: true });
   const app = useApplication(name);
+  const editor = useWorkflowEditor(name);
+  const version = useWorkflowVersion(name, viewing);
+  const [publishing, setPublishing] = useState(false);
   if (app.error) return <p role="alert">{app.error.message}</p>;
   if (!app.data) return <p role="status">Loading {name}…</p>;
   const application = app.data;
+  const definition = viewing ? version.data?.definition : editor.definition;
+  const problems = viewing ? [] : (editor.validation?.problems ?? []);
+  const errors = problems.filter((p) => p.severity === 'error').length;
+  const shared = { readOnly: !!viewing, onChange: editor.update };
   return (
     <section className="flex min-w-0 flex-col gap-5">
-      <header>
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-serif text-4xl break-all">{application.name}</h2>
-          <Pill tone={application.status === 'active' ? 'good' : 'warn'}>{application.status}</Pill>
-        </div>
-        <p className="mt-1 text-sm text-ink-2">{application.description || 'No objective written yet.'}</p>
-        <p className="mt-1 font-mono text-xs text-muted">{application.id}</p>
-      </header>
-      <Tabs
-        tabs={TABS}
-        value={tab}
-        label="Application"
-        onChange={(next) => setParams({ app: name, tab: next }, { replace: true })}
+      <ApplicationHeader
+        application={application}
+        state={editor.state}
+        errors={errors}
+        viewing={viewing}
+        onDraft={() => go(tab, null)}
+        onPublish={() => setPublishing(true)}
+        onCopied={(copy) => setParams({ app: copy, tab: 'build' })}
+        onRenamed={(renamed) => setParams({ app: renamed, tab })}
+        onDeleted={() => setParams({})}
       />
+      <Tabs tabs={TABS} value={tab} label="Application" onChange={(next) => go(next)} />
       <div role="tabpanel">
-        {tab === 'agents' && <AgentsTab application={application} />}
+        {tab === 'build' && definition && (
+          <WorkflowBuild
+            key={viewing ?? 'draft'}
+            definition={definition}
+            validation={viewing ? undefined : editor.validation}
+            {...shared}
+          />
+        )}
+        {tab === 'contract' && definition && (
+          <WorkflowContract definition={definition} problems={problems} {...shared} />
+        )}
+        {tab === 'versions' && (
+          <WorkflowVersions
+            name={name}
+            onView={(v) => go('build', v)}
+            onRestored={(draft) => {
+              editor.reload(draft.definition, draft.validation);
+              go('build', null);
+            }}
+          />
+        )}
         {tab === 'memory' && <MemoryPanel application={application} />}
         {tab === 'feedback' && <FeedbackTab application={application} />}
-        {tab === 'evals' && <ComingInSlice area="Application evals: memory on vs off" slice={8} />}
+        {tab === 'evals' && <ComingInSlice area="Application evals: memory on vs off" slice={9} />}
         {tab === 'runs' && <RunsTab application={application} />}
         {tab === 'settings' && <SettingsTab key={application.name} application={application} />}
       </div>
+      {publishing && <WorkflowPublishDialog name={name} onClose={() => setPublishing(false)} />}
     </section>
   );
 }

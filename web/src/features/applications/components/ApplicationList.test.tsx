@@ -12,6 +12,8 @@ const app = (name: string, patch: Partial<Application> = {}): Application => ({
   status: 'active',
   created_at: '2026-12-14T10:00:00Z',
   agents: [],
+  live_version: '0.1.0',
+  draft: null,
   ...patch,
 });
 

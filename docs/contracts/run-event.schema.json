@@ -52,7 +52,21 @@
           "additionalProperties": false,
           "properties": {
             "preamble": { "type": "integer" }, "skill": { "type": "integer" }, "memory": { "type": "integer" },
-            "inputs": { "type": "integer" }, "tool_results": { "type": "integer" }, "history": { "type": "integer" }
+            "inputs": { "type": "integer" }, "tool_results": { "type": "integer" }, "history": { "type": "integer" },
+            "images": { "type": "integer" }
+          }
+        },
+        "images": {
+          "type": "array",
+          "description": "Images in this call's context, by reference; never the bytes.",
+          "items": {
+            "type": "object",
+            "required": ["blob", "path"],
+            "additionalProperties": false,
+            "properties": {
+              "blob": { "$ref": "common.schema.json#/$defs/blob_ref" },
+              "path": { "type": "string", "description": "Where the image is in the step's inputs, e.g. inputs.photo." }
+            }
           }
         },
         "tool_calls_requested": { "type": "array", "items": { "type": "string" } },

@@ -23,7 +23,7 @@ export function RunSpotlight({ summary }: { summary: Run }) {
           <div className="flex flex-wrap items-center gap-3">
             <RunStatus status={current.status} />
             <span className="font-mono text-xs break-all text-muted">
-              {current.agent}@{current.agent_version}
+              {current.agent ?? 'workflow'}@{current.agent_version ?? current.application_version}
             </span>
             {!live(current) && <span className="text-xs text-muted">Latest run</span>}
           </div>

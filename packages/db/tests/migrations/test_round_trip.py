@@ -24,7 +24,8 @@ RUN_TABLES = {"sessions", "runs", "run_items", "run_events", "jobs", "blobs"}
 EVAL_TABLES = {"eval_sets", "eval_cases", "eval_runs", "eval_results"}
 MEMORY_TABLES = {"memories", "episodes", "memory_reviews", "feedback", "feedback_items"}
 APP_TABLES = {"applications", "application_agents"}
-ALL = REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES | MEMORY_TABLES | APP_TABLES
+APP_VERSION_TABLES = {"application_drafts", "application_versions"}
+ALL = REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES | MEMORY_TABLES | APP_TABLES | APP_VERSION_TABLES
 
 pytestmark = pytest.mark.db
 
@@ -36,8 +37,13 @@ def _tables(migrate: Any) -> set[str]:
 def test_upgrade_downgrade_upgrade(migrate: Any) -> None:
     migrate.to("head")
     assert _tables(migrate) == ALL
+    migrate.to("0007", down=True)
+    assert "archived_at" not in {c["name"] for c in inspect(migrate.engine).get_columns("applications")}
+    migrate.to("0006", down=True)
+    assert _tables(migrate) == ALL - APP_VERSION_TABLES
+    assert "parent_run_id" not in {c["name"] for c in inspect(migrate.engine).get_columns("runs")}
     migrate.to("0005", down=True)
-    assert _tables(migrate) == ALL - APP_TABLES
+    assert _tables(migrate) == ALL - APP_TABLES - APP_VERSION_TABLES
     migrate.to("0004", down=True)
     assert _tables(migrate) == REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES
     migrate.to("0003", down=True)

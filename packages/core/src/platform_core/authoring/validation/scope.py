@@ -29,6 +29,8 @@ class Scope:
     """Outputs of the steps before this one (a list for a `for_each` step)."""
     later: set[str] = field(default_factory=set)
     """Steps at or after this one: known, but not yet available."""
+    unordered: set[str] = field(default_factory=set)
+    """Workflow steps earlier in the list that this one does not wait for: they may run at the same time."""
     item: SchemaView | None = None
     """The element schema inside a `for_each` step."""
 
@@ -47,6 +49,8 @@ class Scope:
                 return self._walk(f"$steps.{step}", self.steps[step], parts[2:])
             if step in self.later:
                 return f"step {step} runs at or after this one; refer only to earlier steps"
+            if step in self.unordered:
+                return f"step {step} may run at the same time as this one; add it to after"
             return f"there is no step {step}"
         return self._walk("$input", self.input, parts[1:])
 

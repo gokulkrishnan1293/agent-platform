@@ -11,6 +11,12 @@ export type Run = {
   session_id?: string;
   application_id?: string;
   case_key?: string;
+  /** Workflow runs and their child runs: the application version that ran. */
+  application_version?: string;
+  parent_run_id?: string;
+  parent_step_id?: string;
+  item_index?: number;
+  children?: RunChild[];
   input?: unknown;
   output?: unknown;
   error?: { message: string };
@@ -30,6 +36,13 @@ export type Run = {
     item_index?: number;
     memory_used?: string[];
   }[];
+};
+export type RunChild = {
+  step_id: string;
+  item_index: number | null;
+  run_id: string;
+  agent: string;
+  status: string;
 };
 export type Data = {
   type?: string;

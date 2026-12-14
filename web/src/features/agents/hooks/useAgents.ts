@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  copyAgent,
   createAgent,
   deprecateVersion,
   draftFromVersion,
@@ -35,6 +36,15 @@ export function useCreateAgent() {
   return useMutation({
     mutationFn: ({ name, description }: { name: string; description: string }) =>
       createAgent(name, description),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['agents'] }),
+  });
+}
+
+export function useCopyAgent(source: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ name, description }: { name: string; description: string }) =>
+      copyAgent(source, name, description),
     onSuccess: () => client.invalidateQueries({ queryKey: ['agents'] }),
   });
 }

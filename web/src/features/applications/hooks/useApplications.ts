@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   applicationFeedback,
+  copyApplication,
+  deleteApplication,
   createApplication,
   getApplication,
-  linkAgent,
+  renameApplication,
+  runApplication,
   listApplications,
   updateApplication,
 } from '../api';
-import type { Application, LinkRequest } from '../types';
+import type { Application } from '../types';
 
 export function useApplications() {
   return useQuery({ queryKey: ['applications'], queryFn: listApplications });
@@ -25,7 +28,7 @@ export function useApplicationFeedback(name: string) {
   });
 }
 
-/** Creating, updating and linking refresh the applications and the agents (which list who pins them). */
+/** Creating, copying, updating, renaming and deleting refresh the applications and the agents (which list who pins them). */
 export function useApplicationChange() {
   const client = useQueryClient();
   const refresh = () =>
@@ -39,10 +42,20 @@ export function useApplicationChange() {
       updateApplication(name, body),
     onSuccess: refresh,
   });
-  const link = useMutation({
-    mutationFn: ({ name, agent, body }: { name: string; agent: string; body: LinkRequest }) =>
-      linkAgent(name, agent, body),
+  const copy = useMutation({
+    mutationFn: ({ source, ...body }: { source: string; name: string; description: string }) =>
+      copyApplication(source, body),
     onSuccess: refresh,
   });
-  return { create, update, link };
+  const rename = useMutation({
+    mutationFn: ({ source, name }: { source: string; name: string }) => renameApplication(source, name),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({ mutationFn: deleteApplication, onSuccess: refresh });
+  const run = useMutation({
+    mutationFn: ({ name, ...body }: { name: string; input: unknown; case_key: string }) =>
+      runApplication(name, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['runs'] }),
+  });
+  return { create, update, copy, rename, remove, run };
 }

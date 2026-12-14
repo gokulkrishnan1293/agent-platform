@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 
 const VARIANTS = {
   primary: 'bg-accent text-white hover:bg-accent-ink disabled:opacity-50',
+  danger: 'bg-danger text-white hover:opacity-90 disabled:opacity-50',
   quiet:
     'border border-line bg-surface text-ink-2 hover:bg-soft aria-pressed:bg-ink aria-pressed:text-white disabled:opacity-50',
 } as const;
