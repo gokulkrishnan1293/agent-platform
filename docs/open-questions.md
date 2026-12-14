@@ -5,7 +5,7 @@ relevant doc (and a decision record if it is a design choice) and delete it here
 
 | # | Question | Default until answered | Affects |
 |---|---|---|---|
-| 1 | Is calling the Anthropic API directly in development (synthetic data only) allowed under the company's LiteLLM policy? | Yes, dev only; production goes through the LiteLLM proxy. | 0003, setup |
+| 1 | Which LiteLLM proxy do developers use: the company proxy (Okta auth), or a local proxy in Docker Compose that is allowed by policy? | The company proxy with Okta client credentials; `LLM_MODE=fake` for offline work and tests. | 0003, setup |
 | 2 | Which embedding model, and when? | Deferred; recall uses filters + full-text search. | Memory |
 | 3 | Reflection: should a model call after runs propose candidate lessons? | Off; promotion by code only. | Memory |
 | 4 | Do lessons need approval, or auto-activate after N cases? Who approves? | Candidate after 3 distinct cases; an editor approves. `auto_activate` per agent. | Memory |

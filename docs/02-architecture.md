@@ -20,8 +20,7 @@
                 │                          │
                 │                          ├── tools (packages/tools) ── blob storage (local dir → S3)
                 │                          └── models via langchain-litellm
-                │                                 now: Anthropic API directly
-                │                                 later: LiteLLM proxy (config change only)
+                │                                 → LiteLLM proxy (the only route to any model)
 ```
 
 - The **API** never runs agents. It validates, writes rows, enqueues jobs and streams events.
@@ -38,7 +37,7 @@
 |---|---|---|
 | Language (backend) | Python 3.12, uv workspace, one lockfile | [0012](decisions/0012-monorepo-layout.md) |
 | Agent engine | LangGraph (fixed) | [0002](decisions/0002-langgraph-engine.md) |
-| Model access | `langchain-litellm` (`ChatLiteLLM`); Anthropic directly now, LiteLLM proxy later | [0003](decisions/0003-model-access-litellm.md) |
+| Model access | `langchain-litellm` (`ChatLiteLLM`) → LiteLLM proxy, always, in every environment | [0003](decisions/0003-model-access-litellm.md) |
 | Database | Postgres 16 with pgvector, Docker Compose; SQLAlchemy 2 + psycopg 3; Alembic | [0004](decisions/0004-postgres-single-store.md) |
 | API | FastAPI, pydantic v2 | |
 | Jobs | Postgres table, `FOR UPDATE SKIP LOCKED`; no Redis | [0010](decisions/0010-worker-and-job-queue.md) |
@@ -52,13 +51,17 @@ Pin LangChain, LangGraph and `langchain-litellm` versions in `uv.lock`; they mov
 Two pieces in `core`, and nothing else in the codebase imports a model provider:
 
 1. **Model factory** — `make_chat_model(settings)` turns an agent step's model settings (name, temperature, max
-   tokens, extra params) into a `ChatLiteLLM`. The model name is a LiteLLM model string:
-   `anthropic/claude-sonnet-5-5` now, `litellm_proxy/<name>` later, with `LLM_BASE_URL` set.
+   tokens, extra params) into `ChatLiteLLM(model="litellm_proxy/<name>", api_base=LLM_BASE_URL, api_key=<token>)`.
+   Agent definitions store the **proxy's model name** (e.g. `claude-sonnet-5-5`); the factory adds the prefix. The
+   token comes from a pluggable auth provider: a static key (`LLM_API_KEY`) or Okta client credentials (token cached
+   and refreshed before expiry).
 2. **Event callback** — a LangChain callback handler attached to every run. It records each model call (tokens from
    `usage_metadata`, latency, model, context breakdown) and each tool call as events.
 
-Unit tests swap the factory for a fake chat model. LiteLLM's `mock_response` covers tests that go through the real
-model path without a provider call.
+All model traffic, in every environment, goes through the LiteLLM proxy; nothing calls a provider directly. Unit tests
+and offline development use `LLM_MODE=fake`, which swaps the factory for a fake chat model; tests that need the proxy
+are marked and skipped without credentials. The proxy's `mock_response` covers end-to-end tests without a provider
+call.
 
 ## Repo layout
 
@@ -97,6 +100,6 @@ Dependency direction is one way: `tools → core`, `db → core`, `api → core,
 
 - `make db-up` starts Postgres in Docker; `make migrate` runs `alembic upgrade head`.
 - `make dev` runs API (:8000), worker and Vite (:5173).
-- `.env` holds `DATABASE_URL`, `ANTHROPIC_API_KEY` (dev only), `LLM_BASE_URL` (empty until the proxy),
-  `BLOB_DIR`, `CORS_ORIGINS`.
+- `.env` holds `DATABASE_URL`, `LLM_MODE` (`proxy` or `fake`), `LLM_BASE_URL`, `LLM_AUTH` (`key` or `okta`),
+  `LLM_API_KEY` or `OKTA_TOKEN_URL` / `OKTA_CLIENT_ID` / `OKTA_CLIENT_SECRET` / `OKTA_SCOPE`, `BLOB_DIR`, `CORS_ORIGINS`.
 - Synthetic sample documents live in `data/samples/`. No real patient data anywhere in the repo or the dev database.

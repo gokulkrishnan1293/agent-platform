@@ -41,7 +41,7 @@
     },
     "x-item-collections": { "diagnoses": { "path": "diagnoses", "label": "code" } }
   },
-  "model": { "name": "anthropic/claude-sonnet-5-5", "temperature": 0 },
+  "model": { "name": "claude-sonnet-5-5", "temperature": 0 },
   "steps": [
     {
       "id": "find_diagnoses",

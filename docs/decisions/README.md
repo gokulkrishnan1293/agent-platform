@@ -7,7 +7,7 @@ that names the one it supersedes; the old record's status changes to "Superseded
 |---|---|---|
 | [0001](0001-generic-platform-first.md) | Phase 1 is the generic platform; ER appeal is the reference application | Accepted |
 | [0002](0002-langgraph-engine.md) | LangGraph is the fixed agent engine | Accepted |
-| [0003](0003-model-access-litellm.md) | Models through `langchain-litellm`; Anthropic directly now, LiteLLM proxy later | Accepted |
+| [0003](0003-model-access-litellm.md) | All models through `langchain-litellm` and the LiteLLM proxy, in every environment | Accepted |
 | [0004](0004-postgres-single-store.md) | Postgres in Docker is the single store; Alembic migrations | Accepted |
 | [0005](0005-agents-as-data-tools-as-code.md) | Agents and skills are data in Postgres; tools are code | Accepted |
 | [0006](0006-linear-steps.md) | Agents are linear steps: tool steps and agent steps, with `for_each` | Accepted |

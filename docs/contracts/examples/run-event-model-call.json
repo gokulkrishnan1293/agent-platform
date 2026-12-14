@@ -9,7 +9,7 @@
   "ts": "2026-12-14T10:00:12Z",
   "duration_ms": 2300,
   "data": {
-    "model": "anthropic/claude-sonnet-5-5",
+    "model": "claude-sonnet-5-5",
     "turn": 4,
     "tokens_in": 2037,
     "tokens_out": 25,

@@ -18,5 +18,5 @@ Status is updated in the same change that completes a slice.
 ## After phase 1 (not scheduled)
 
 Flows composing several agents with code nodes (merge, reconcile), embeddings in memory recall, reflection step,
-branches in agent steps, LiteLLM proxy in compose, S3 blob storage, AgentCore or A2A deployment, retention jobs,
+branches in agent steps, S3 blob storage, AgentCore or A2A deployment, retention jobs,
 SSO and roles. See [decisions/0013](decisions/0013-deferred-from-spec-v2.md).
