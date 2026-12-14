@@ -13,6 +13,8 @@ class Body(BaseModel):
 
 class MemoryIn(Body):
     agent: Slug
+    application: Slug | None = None
+    """Write into this application's memory instead of the playground's."""
     kind: Literal["lesson", "fact"]
     text: str = Field(min_length=1, max_length=1000)
     keys: dict[str, str | int | float | bool] = Field(default_factory=dict)

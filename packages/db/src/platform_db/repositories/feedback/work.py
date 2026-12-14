@@ -6,7 +6,8 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from platform_core.definitions.agents import AgentDefinition
-from platform_db.models import Agent, AgentVersion, Feedback, Run
+from platform_core.definitions.feedback import FeedbackPolicy
+from platform_db.models import Agent, AgentVersion, ApplicationAgent, Feedback, Run
 from platform_db.repositories.background import Lease
 from platform_db.repositories.memory import Scope
 
@@ -23,6 +24,18 @@ class FeedbackWork:
     version: str
     """The agent version that made the run, or `draft`."""
     scope: Scope
+    policy: FeedbackPolicy | None = None
+    """The application's feedback policy for this agent; None in the playground or without one."""
+    mapped: bool = False
+    """True when `final` already went through the policy's mapper."""
+
+
+def _policy(db: Session, run: Run) -> FeedbackPolicy | None:
+    if run.application_id is None:
+        return None
+    link = db.get(ApplicationAgent, (run.application_id, run.agent_id))
+    raw = link.feedback_policy if link else None
+    return FeedbackPolicy.model_validate(raw) if raw else None
 
 
 def load_work(db: Session, lease: Lease) -> FeedbackWork:
@@ -41,4 +54,6 @@ def load_work(db: Session, lease: Lease) -> FeedbackWork:
         AgentDefinition.model_validate(raw),
         version.version if version else "draft",
         Scope(agent.id, agent.name, run.application_id),
+        _policy(db, run),
+        feedback.mapped_answer is not None,
     )

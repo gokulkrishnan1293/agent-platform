@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import type { MemoryScope } from '../api';
 import { useMemoryChange } from '../hooks/useMemory';
 import type { MemoryItem } from '../types';
 import { MemoryCard } from './MemoryCard';
 import { TextDialog } from './TextDialog';
 
-type Props = { agent: string; items: MemoryItem[]; empty: string; extra?: (item: MemoryItem) => ReactNode };
+type Props = {
+  scope: MemoryScope;
+  items: MemoryItem[];
+  empty: string;
+  extra?: (item: MemoryItem) => ReactNode;
+};
 
 /** Memory cards with approve, retire and edit wired to the API. */
-export function MemoryList({ agent, items, empty, extra }: Props) {
-  const { review, edit } = useMemoryChange(agent);
+export function MemoryList({ scope, items, empty, extra }: Props) {
+  const { review, edit } = useMemoryChange(scope);
   const [editing, setEditing] = useState<MemoryItem>();
   const failure = review.error ?? edit.error;
   if (!items.length) return <p className="py-6 text-center text-sm text-muted">{empty}</p>;

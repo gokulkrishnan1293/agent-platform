@@ -34,8 +34,7 @@ class Memory(Base):
     id: Mapped[TextId]
     scope_kind: Mapped[str] = mapped_column(Text)
     agent_id: Mapped[str] = mapped_column(Text, ForeignKey("agents.id"))
-    application_id: Mapped[str | None] = mapped_column(Text)
-    """Foreign key to applications added in 0006_applications."""
+    application_id: Mapped[str | None] = mapped_column(Text, ForeignKey("applications.id"))
     kind: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
     text: Mapped[str] = mapped_column(Text)

@@ -6,7 +6,7 @@ import { MemoryList } from './MemoryList';
 
 /** Candidate lessons waiting for a reviewer: approve, retire, edit, or copy into a skill draft. */
 export function ReviewTab({ agent, skills }: { agent: string; skills: string[] }) {
-  const list = useMemoryList(agent, { status: 'candidate' });
+  const list = useMemoryList({ agent }, { status: 'candidate' });
   const copy = useCopyToSkill();
   const [copied, setCopied] = useState<string>();
   return (
@@ -25,7 +25,7 @@ export function ReviewTab({ agent, skills }: { agent: string; skills: string[] }
       {list.error && <p role="alert">{list.error.message}</p>}
       {list.data && (
         <MemoryList
-          agent={agent}
+          scope={{ agent }}
           items={list.data}
           empty="Nothing to review."
           extra={(item) =>

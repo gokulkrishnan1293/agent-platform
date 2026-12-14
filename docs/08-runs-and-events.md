@@ -40,7 +40,7 @@ One `jobs` table is the queue for all background work.
 | `feedback` | feedback id | API (`POST /feedback`) |
 | `eval` | eval run id | API (`POST /eval-runs`) |
 | `promotion` | memory scope | Feedback job |
-| `maintenance` | task name | Schedule: expire memory, mark episodes `unreviewed`, clean blobs |
+| `maintenance` | task name | Schedule: `expire_memory`, `mark_unreviewed` (each re-queues itself every 15 minutes; a worker queues any missing one at start); clean blobs later |
 
 Workers claim with `SELECT … FOR UPDATE SKIP LOCKED`, hold a lease (`locked_until`) they renew, and retry with backoff
 up to `max_attempts`. A run job that is retried resumes from its LangGraph checkpoint.

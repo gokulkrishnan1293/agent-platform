@@ -23,7 +23,8 @@ REGISTRY_TABLES = {
 RUN_TABLES = {"sessions", "runs", "run_items", "run_events", "jobs", "blobs"}
 EVAL_TABLES = {"eval_sets", "eval_cases", "eval_runs", "eval_results"}
 MEMORY_TABLES = {"memories", "episodes", "memory_reviews", "feedback", "feedback_items"}
-ALL = REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES | MEMORY_TABLES
+APP_TABLES = {"applications", "application_agents"}
+ALL = REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES | MEMORY_TABLES | APP_TABLES
 
 pytestmark = pytest.mark.db
 
@@ -35,6 +36,8 @@ def _tables(migrate: Any) -> set[str]:
 def test_upgrade_downgrade_upgrade(migrate: Any) -> None:
     migrate.to("head")
     assert _tables(migrate) == ALL
+    migrate.to("0005", down=True)
+    assert _tables(migrate) == ALL - APP_TABLES
     migrate.to("0004", down=True)
     assert _tables(migrate) == REGISTRY_TABLES | RUN_TABLES | EVAL_TABLES
     migrate.to("0003", down=True)

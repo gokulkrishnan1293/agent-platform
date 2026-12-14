@@ -7,10 +7,11 @@ from sqlalchemy import select
 
 from platform_api.deps import Db, User
 from platform_api.errors import ApiError
-from platform_api.memory.lookup import find_memory, playground_scope
+from platform_api.memory.browse import browse_scope
+from platform_api.memory.lookup import find_memory, playground_scope, write_scope
 from platform_api.memory.serialize import to_view
 from platform_api.schemas.memory import MemoryEdit, MemoryIn, ReviewIn
-from platform_db.models import Agent, Memory, MemoryReview
+from platform_db.models import Agent, MemoryReview
 from platform_db.repositories.agents import latest_version
 from platform_db.repositories.memory import IdentifierFound, NotAllowed, edit, reset, review, write
 
@@ -19,13 +20,7 @@ router = APIRouter(tags=["memory"])
 
 @router.get("/agents/{name}/memory")
 def browse(name: str, db: Db, kind: str | None = None, status: str | None = None, limit: int = 200):
-    scope = playground_scope(db, name)
-    query = select(Memory).where(scope.where())
-    for column, value in ((Memory.kind, kind), (Memory.status, status)):
-        if value:
-            query = query.where(column == value)
-    items = db.scalars(query.order_by(Memory.created_at.desc(), Memory.id.desc()).limit(min(limit, 500)))
-    return [to_view(item, name) for item in items]
+    return browse_scope(db, playground_scope(db, name), kind, status, limit)
 
 
 @router.get("/memory/{memory_id}")
@@ -71,7 +66,7 @@ def change(memory_id: str, body: MemoryEdit, db: Db, user: User):
 
 @router.post("/memory", status_code=201)
 def add(body: MemoryIn, db: Db, user: User):
-    scope = playground_scope(db, body.agent)
+    scope = write_scope(db, body.agent, body.application)
     version = latest_version(db, db.get_one(Agent, scope.agent_id))
     try:
         item = write(

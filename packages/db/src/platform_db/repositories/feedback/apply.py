@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -36,10 +37,19 @@ def _review(db: Session, run_id: str, counts: dict[str, int]) -> None:
 
 
 def apply(
-    db: Session, work: FeedbackWork, outcomes: list[Outcome], settings: dict[str, CollectionSettings]
+    db: Session,
+    work: FeedbackWork,
+    outcomes: list[Outcome],
+    settings: dict[str, CollectionSettings],
+    mapped: dict[str, Any] | None = None,
 ) -> None:
+    """`mapped` is the final answer as the policy's mapper translated it, stored with the feedback."""
     feedback = db.get(Feedback, work.feedback_id, with_for_update=True)
-    if feedback is None or feedback.status != "queued" or _supersede(db, feedback):
+    if feedback is None or feedback.status != "queued":
+        return
+    if mapped is not None:
+        feedback.mapped_answer = mapped
+    if _supersede(db, feedback):
         return
     run = db.get_one(Run, work.run_id)
     items = {(i.collection, i.index): i for i in db.scalars(select(RunItem).where(RunItem.run_id == run.id))}

@@ -8,6 +8,9 @@ from platform_api.routes import (
     agent_drafts,
     agent_versions,
     agents,
+    application_memory,
+    application_runs,
+    applications,
     blobs,
     eval_cases,
     eval_runs,
@@ -54,6 +57,9 @@ def create_app() -> FastAPI:
         eval_runs,
         memory,
         feedback,
+        applications,
+        application_runs,
+        application_memory,
     ):
         app.include_router(module.router)
     return app

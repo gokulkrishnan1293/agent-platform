@@ -24,9 +24,13 @@ export type VersionSummary = {
   published_at: string;
 };
 
+export type PinnedBy = { name: string; version: string; memory_mode: 'on' | 'off' };
+
 export type AgentDetail = AgentSummary & {
   step_counts?: Record<string, number>;
   published: VersionSummary[];
+  /** Applications linking the agent, with the version each pins. */
+  applications?: PinnedBy[];
 };
 export type AgentVersion = VersionSummary & { definition: AgentDefinition };
 

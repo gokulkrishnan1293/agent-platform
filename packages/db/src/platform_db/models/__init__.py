@@ -4,6 +4,8 @@ from platform_db.models.agent import Agent
 from platform_db.models.agent_draft import AgentDraft
 from platform_db.models.agent_version import AgentVersion
 from platform_db.models.agent_version_links import AgentVersionSkill, AgentVersionTool
+from platform_db.models.application import Application
+from platform_db.models.application_agent import ApplicationAgent
 from platform_db.models.base import Base
 from platform_db.models.blob import Blob
 from platform_db.models.episode import Episode
@@ -31,6 +33,8 @@ __all__ = [
     "AgentVersion",
     "AgentVersionSkill",
     "AgentVersionTool",
+    "Application",
+    "ApplicationAgent",
     "Base",
     "Blob",
     "Episode",
