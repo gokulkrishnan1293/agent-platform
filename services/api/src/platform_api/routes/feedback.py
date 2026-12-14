@@ -52,6 +52,9 @@ def _view(db: Db, feedback: Feedback) -> dict:
         "source",
         "received_at",
         "processed_at",
+        "application_id",
+        "partial",
+        "mapped_answer",
     )
     return {k: getattr(feedback, k) for k in fields} | {"items": items}
 

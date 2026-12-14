@@ -37,8 +37,7 @@ class Run(Base):
     definition_hash: Mapped[str | None] = mapped_column(Text)
     definition_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     mode: Mapped[str] = mapped_column(Text)
-    application_id: Mapped[str | None] = mapped_column(Text)
-    """Foreign key to applications added in 0006_applications."""
+    application_id: Mapped[str | None] = mapped_column(Text, ForeignKey("applications.id"))
     case_key: Mapped[str | None] = mapped_column(Text)
     session_id: Mapped[str | None] = mapped_column(Text, ForeignKey("sessions.id"))
     memory_mode: Mapped[str] = mapped_column(Text)

@@ -52,3 +52,21 @@ Playground runs use memory `on` by default: each run loads the agent's playgroun
 
 Correcting the same input again replaces the earlier correction. **Reset** in the Memory tab clears playground
 memory; runs and feedback stay. Rules are in [docs/06-memory.md](docs/06-memory.md).
+
+## Try an application
+
+After the playground demo, with `make dev` running, run `uv run python scripts/application_demo.py`. It creates
+the application `sample_claims`, links `sample.coder@1.0.0` with a feedback policy, runs case `CLAIM-1` the way a
+consuming system would (`POST /applications/sample_claims/runs`), then sends that case's final answer in the
+system's own format (`POST /applications/sample_claims/feedback`). The policy's mapper tool,
+`sample_final_to_findings`, turns it into the agent's output contract.
+
+1. Open [Application Studio](http://localhost:5173/applications?app=sample_claims). **Feedback** shows the answer
+   with `1 corrected`; **Memory** shows the correction in `sample_claims` only; **Runs** opens the run inspector.
+2. Link `sample.coder` to a second application. Its memory starts empty and stays empty: feedback for one
+   application never reaches another, or the playground.
+3. Run the script again with another case key (`... application_demo.py CLAIM-2`). After three cases with the same
+   change, a candidate lesson waits in that application's **Memory** tab.
+
+Episodes wait `window_days` (14 in the demo policy) for a final answer; a maintenance job then marks them
+`unreviewed`. Rules are in [docs/09-applications.md](docs/09-applications.md).

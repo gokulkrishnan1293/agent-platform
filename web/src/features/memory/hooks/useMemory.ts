@@ -1,20 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { editMemory, listMemory, resetMemory, reviewMemory, writeMemory, type ReviewAction } from '../api';
+import {
+  editMemory,
+  listMemory,
+  resetMemory,
+  reviewMemory,
+  writeMemory,
+  type MemoryScope,
+  type ReviewAction,
+} from '../api';
 
-const key = (agent: string) => ['memory', agent];
+const key = ({ agent, application }: MemoryScope) => ['memory', agent, application ?? 'playground'];
 
-export function useMemoryList(agent: string, filters: { kind?: string; status?: string } = {}) {
-  return useQuery({ queryKey: [...key(agent), filters], queryFn: () => listMemory(agent, filters) });
+export function useMemoryList(scope: MemoryScope, filters: { kind?: string; status?: string } = {}) {
+  return useQuery({ queryKey: [...key(scope), filters], queryFn: () => listMemory(scope, filters) });
 }
 
-/** Every change to an agent's memory refreshes its lists and the agents grid (the review count). */
-export function useMemoryChange(agent: string) {
+/** Every change to an agent's memory refreshes its lists, the agents grid and the applications (review counts). */
+export function useMemoryChange(scope: MemoryScope) {
   const client = useQueryClient();
   const refresh = () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: key(agent) }),
-      client.invalidateQueries({ queryKey: ['agents'] }),
-    ]);
+    Promise.all(
+      [['memory', scope.agent], ['agents'], ['applications']].map((queryKey) =>
+        client.invalidateQueries({ queryKey }),
+      ),
+    );
   const review = useMutation({
     mutationFn: ({ id, action }: { id: string; action: ReviewAction }) => reviewMemory(id, action),
     onSuccess: refresh,
@@ -24,9 +33,9 @@ export function useMemoryChange(agent: string) {
     onSuccess: refresh,
   });
   const write = useMutation({
-    mutationFn: ({ kind, text }: { kind: 'lesson' | 'fact'; text: string }) => writeMemory(agent, kind, text),
+    mutationFn: ({ kind, text }: { kind: 'lesson' | 'fact'; text: string }) => writeMemory(scope, kind, text),
     onSuccess: refresh,
   });
-  const reset = useMutation({ mutationFn: () => resetMemory(agent), onSuccess: refresh });
+  const reset = useMutation({ mutationFn: () => resetMemory(scope.agent), onSuccess: refresh });
   return { review, edit, write, reset };
 }

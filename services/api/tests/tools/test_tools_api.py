@@ -20,7 +20,7 @@ def _upload(client: TestClient) -> dict[str, object]:
 
 def test_catalog_lists_synced_tools(client: TestClient) -> None:
     names = [row["name"] for row in client.get("/tools").json()]
-    assert names == ["read_page", "read_page_map", "split_document"]
+    assert names == ["read_page", "read_page_map", "sample_final_to_findings", "split_document"]
     detail = client.get("/tools/read_page_map").json()
     assert detail["versions"][0]["input_schema"]["required"] == ["document_id"]
     assert client.get("/tools/nope").json()["error"]["code"] == "tool_not_found"

@@ -1,41 +1,70 @@
 import { useState } from 'react';
-import { Button, INPUT_CLASS, Modal, Panel } from '../../../ui';
+import { Button, Panel } from '../../../ui';
 import { useMemoryChange, useMemoryList } from '../hooks/useMemory';
+import { Choice } from './Choice';
 import { MemoryList } from './MemoryList';
+import { ResetDialog } from './ResetDialog';
 import { TextDialog } from './TextDialog';
 
 const KINDS = ['', 'lesson', 'fact', 'correction', 'episode'];
-const STATUSES = ['', 'candidate', 'active', 'addressed', 'retired'];
+const STATUSES = ['', 'candidate', 'active', 'addressed', 'retired', 'expired'];
 
-/** The agent's playground memory: browse by kind and status, write lessons, reset. */
-export function MemoryTab({ agent }: { agent: string }) {
+type Props = {
+  agent: string;
+  /** Show this application's memory of the agent instead of the playground's. */
+  application?: string;
+  /** Applications the reader may switch to; the selector shows when there are any. */
+  choices?: string[];
+};
+
+/** One memory scope of an agent: browse by kind and status, write lessons; the playground can be reset. */
+export function MemoryTab({ agent, application, choices = [] }: Props) {
+  const [chosen, setChosen] = useState(application ?? '');
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
   const [writing, setWriting] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const list = useMemoryList(agent, { kind, status });
-  const { write, reset } = useMemoryChange(agent);
+  const scope = { agent, application: chosen || undefined };
+  const list = useMemoryList(scope, { kind, status });
+  const { write } = useMemoryChange(scope);
   return (
     <Panel>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="mr-auto">
-          <h3 className="font-semibold">Playground memory</h3>
-          <p className="text-xs text-muted">Shared by everyone testing {agent}; spans versions.</p>
+          <h3 className="font-semibold">{chosen ? `Memory in ${chosen}` : 'Playground memory'}</h3>
+          <p className="text-xs text-muted">
+            {chosen
+              ? `Written by ${agent}'s runs and feedback in ${chosen} only; kept across pinned versions.`
+              : `Shared by everyone testing ${agent}; spans versions.`}
+          </p>
         </div>
+        {choices.length > 0 && (
+          <Choice
+            label="Scope"
+            value={chosen}
+            options={['', ...choices]}
+            names={{ '': 'playground' }}
+            onChange={setChosen}
+          />
+        )}
         <Choice label="Kind" value={kind} options={KINDS} onChange={setKind} />
         <Choice label="Status" value={status} options={STATUSES} onChange={setStatus} />
         <Button variant="primary" onClick={() => setWriting(true)}>
           Write lesson
         </Button>
-        <Button onClick={() => setResetting(true)}>Reset</Button>
+        {!chosen && <Button onClick={() => setResetting(true)}>Reset</Button>}
       </div>
       {list.error && <p role="alert">{list.error.message}</p>}
       {list.isLoading && <p role="status">Loading memory…</p>}
       {list.data && (
         <MemoryList
-          agent={agent}
+          scope={scope}
           items={list.data}
-          empty="No memory yet. Run the agent in the playground with memory on, then correct its output."
+          empty={
+            chosen
+              ? `No memory yet. It fills from ${chosen}'s runs and the final answers it sends back.`
+              : 'No memory yet. Run the agent in the playground with memory on, then correct its output.'
+          }
         />
       )}
       {writing && (
@@ -48,45 +77,7 @@ export function MemoryTab({ agent }: { agent: string }) {
           onSave={(text, k) => write.mutate({ kind: k, text }, { onSuccess: () => setWriting(false) })}
         />
       )}
-      {resetting && (
-        <Modal
-          title="Reset playground memory?"
-          onClose={() => setResetting(false)}
-          footer={
-            <>
-              <Button onClick={() => setResetting(false)}>Cancel</Button>
-              <Button
-                variant="primary"
-                disabled={reset.isPending}
-                onClick={() => reset.mutate(undefined, { onSuccess: () => setResetting(false) })}
-              >
-                Delete all items
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm">
-            Deletes every memory item of {agent}&apos;s playground. Runs and their feedback stay.
-          </p>
-        </Modal>
-      )}
+      {resetting && <ResetDialog agent={agent} onClose={() => setResetting(false)} />}
     </Panel>
-  );
-}
-
-type ChoiceProps = { label: string; value: string; options: string[]; onChange: (value: string) => void };
-
-function Choice({ label, value, options, onChange }: ChoiceProps) {
-  return (
-    <label className="space-y-1 text-xs text-muted">
-      {label}
-      <select className={INPUT_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o || 'all'}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

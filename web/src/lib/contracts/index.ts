@@ -10,3 +10,4 @@ export type {
   ToolRef,
   ToolStep,
 } from './agentDefinition';
+export { sampleValue } from './sampleValue';

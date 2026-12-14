@@ -14,6 +14,7 @@ from platform_db import get_engine
 from platform_db.checkpoints import checkpoints
 from platform_db.repositories.tools import sync_at_startup
 from platform_worker.feedback import process_feedback
+from platform_worker.maintenance import ensure_maintenance, process_maintenance
 from platform_worker.process import process_one
 from platform_worker.promotion import process_promotion
 from platform_worker.scoring import process_score
@@ -34,12 +35,14 @@ async def serve():
         while not stop.is_set():
             try:
                 async with checkpoints(engine) as saver:
-                    log.info("Ready for run, eval, feedback and promotion jobs")
+                    ensure_maintenance(engine)
+                    log.info("Ready for run, eval, feedback, promotion and maintenance jobs")
                     while not stop.is_set():
                         ran = await process_one(engine, saver, settings, tokens, store)
                         scored = await process_score(engine, settings, tokens, store)
                         learned = await process_feedback(engine, settings, tokens, store)
                         learned = process_promotion(engine) or learned
+                        learned = process_maintenance(engine) or learned
                         if not ran and not scored and not learned:
                             await asyncio.sleep(0.5)
             except Exception:

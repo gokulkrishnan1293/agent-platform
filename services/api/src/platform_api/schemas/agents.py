@@ -40,10 +40,19 @@ class AgentVersionSummary(BaseModel):
     """The eval run that met the gate; null when published ungated."""
 
 
+class PinnedBy(BaseModel):
+    name: str
+    """The application."""
+    version: str
+    memory_mode: str
+
+
 class AgentDetail(AgentOut):
     step_counts: dict[str, int]
     published: list[AgentVersionSummary]
     """Newest first."""
+    applications: list[PinnedBy] = []
+    """Applications linking this agent and the version each pins."""
 
 
 class AgentVersionOut(AgentVersionSummary):

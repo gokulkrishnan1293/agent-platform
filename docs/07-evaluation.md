@@ -119,5 +119,5 @@ version stores no `gate_eval_run_id`. A gated one stores the run it passed on.
 ## Memory on vs off
 
 The improvement claim is measured by running the same eval set on the same version twice: memory `off`, and memory
-`frozen` with a scope snapshot (the playground's, or from slice 7 an application's). The difference is reported per
+`frozen` with a scope snapshot (the playground's, or an application's). The difference is reported per
 metric.

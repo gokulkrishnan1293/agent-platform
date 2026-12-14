@@ -13,7 +13,8 @@ from platform_db.models import Episode, Memory, Run, RunEvent, RunItem
 from platform_db.repositories.memory.items import new_item
 from platform_db.repositories.memory.scope import Scope
 
-PLAYGROUND_WINDOW = timedelta(days=30)
+DEFAULT_WINDOW = timedelta(days=30)
+"""The playground's feedback window, and an application's when its policy names none."""
 
 
 def skill_refs(definition: AgentDefinition) -> list[dict[str, Any]]:
@@ -21,13 +22,20 @@ def skill_refs(definition: AgentDefinition) -> list[dict[str, Any]]:
     return list(refs.values())
 
 
-def write_episode(db: Session, run: Run, definition: AgentDefinition, scope: Scope, version: str) -> Memory:
+def write_episode(
+    db: Session,
+    run: Run,
+    definition: AgentDefinition,
+    scope: Scope,
+    version: str,
+    window: timedelta = DEFAULT_WINDOW,
+) -> Memory:
     rows = db.scalars(select(RunEvent).where(RunEvent.run_id == run.id).order_by(RunEvent.seq))
     events = [Event(e.kind, e.step_id, e.data or {}) for e in rows]
     body = episode_body(events, run.output, run.usage)
     items = Counter(db.scalars(select(RunItem.collection).where(RunItem.run_id == run.id)))
     keys = task_keys(definition.memory, run.input)
-    due = datetime.now(UTC) + PLAYGROUND_WINDOW
+    due = datetime.now(UTC) + window
     body |= dict(run_id=run.id, review_status="awaiting_feedback", review_due_at=due.isoformat())
     provenance = dict(
         agent_version=version,

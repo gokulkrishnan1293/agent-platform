@@ -29,3 +29,36 @@ def submit(
     db.flush()
     db.add(Job(id=new_id(IdPrefix.JOB), kind="feedback", payload={"feedback_id": feedback.id}))
     return feedback
+
+
+class RevisionConflict(Exception):
+    pass
+
+
+def receive(
+    db: Session, run: Run, final: dict, revision: int, user: str, *, source: str | None, partial: bool
+) -> Feedback:
+    """A consuming system's revision. The same revision sent again is the same feedback (idempotent)."""
+    db.get(Run, run.id, with_for_update=True)
+    query = select(Feedback).where(Feedback.run_id == run.id, Feedback.revision == revision)
+    existing = db.scalar(query)
+    if existing is not None:
+        if existing.final_answer != final or existing.partial != partial:
+            raise RevisionConflict(f"revision {revision} was already received with other content")
+        return existing
+    feedback = Feedback(
+        id=new_id(IdPrefix.FEEDBACK),
+        application_id=run.application_id,
+        agent_id=run.agent_id,
+        case_key=run.case_key,
+        run_id=run.id,
+        revision=revision,
+        final_answer=final,
+        source=source,
+        partial=partial,
+        created_by=user,
+    )
+    db.add(feedback)
+    db.flush()
+    db.add(Job(id=new_id(IdPrefix.JOB), kind="feedback", payload={"feedback_id": feedback.id}))
+    return feedback

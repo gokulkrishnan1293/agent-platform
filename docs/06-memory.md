@@ -84,7 +84,8 @@ Python builds the episode from the run's events; no model call. It records:
 - retries and whether they changed the result,
 - output validation result, tokens, duration,
 - `memory_used` per output item,
-- `review_status: awaiting_feedback`, and `review_due_at` from the application's feedback window.
+- `review_status: awaiting_feedback`, and `review_due_at` from the application's feedback window (`window_days`,
+  30 days without a policy and in the playground).
 
 ### Stage 2: the feedback job
 
@@ -112,7 +113,7 @@ How items are paired and compared is set at two levels, per item collection:
    eval set's `scoring.collections`. If `match` is absent the collection's `label` field is used; if `compare` is absent
    every other field of the item is compared `normalised`. Playground feedback always uses this level.
 2. **Application level (override).** An application's feedback policy (`collections`) replaces the agent level for
-   that collection only, field lists included (slice 7). Collections the policy does not name keep the agent level.
+   that collection only, field lists included. Collections the policy does not name keep the agent level.
 
 The fields `item_id` and `memory_used` are never compared.
 
@@ -134,7 +135,7 @@ Rules that make delayed feedback safe:
 |---|---|
 | Feedback sent twice or edited | Idempotent: keyed by `(run_id, revision)`. A higher revision replaces the earlier one's effects: outcomes are recomputed and counters adjusted. |
 | Only some items reviewed | The policy can mark feedback `partial`; then only items present in the final answer count, and nothing is `missed`. |
-| No feedback by `review_due_at` | A maintenance job marks the episode `unreviewed`. It still serves as a precedent; it never counts as confirmation. |
+| No feedback by `review_due_at` | A maintenance job marks the episode `unreviewed`. It still serves as a precedent; it never counts as confirmation. Feedback that arrives later still applies and marks it `reviewed`. |
 | Same case run many times | Promotion counts distinct `case_key`s, not runs. |
 | Agent version changed meanwhile | Corrections carry the agent and skill version that made the mistake. A reviewer (or the eval that showed the fix) can mark them `addressed` by a newer version. |
 | Reviewers disagree | Both outcomes are kept, counted per case; a later revision from the consuming system wins for that case. |

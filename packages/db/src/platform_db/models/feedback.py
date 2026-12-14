@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,11 +18,12 @@ class Feedback(Base):
         UniqueConstraint("run_id", "revision"),
         CheckConstraint(STATUSES, name="status"),
         CheckConstraint("revision >= 1", name="revision_positive"),
+        Index("ix_feedback_application_id_received_at", "application_id", "received_at"),
     )
 
     id: Mapped[TextId]
-    application_id: Mapped[str | None] = mapped_column(Text)
-    """Null for playground feedback; foreign key to applications added in 0006_applications."""
+    application_id: Mapped[str | None] = mapped_column(Text, ForeignKey("applications.id"))
+    """Null for playground feedback."""
     agent_id: Mapped[str] = mapped_column(Text, ForeignKey("agents.id"))
     case_key: Mapped[str | None] = mapped_column(Text)
     run_id: Mapped[str] = mapped_column(Text, ForeignKey("runs.id"))

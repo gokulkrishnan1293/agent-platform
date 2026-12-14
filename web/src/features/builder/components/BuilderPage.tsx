@@ -90,7 +90,7 @@ export function BuilderPage() {
         {tab === 'memory' && definition && (
           <div className="space-y-4">
             <ReviewTab agent={name} skills={stepSkills(definition)} />
-            <MemoryTab agent={name} />
+            <MemoryTab agent={name} choices={(agent.data?.applications ?? []).map((a) => a.name)} />
           </div>
         )}
       </div>

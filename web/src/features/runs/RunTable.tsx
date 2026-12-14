@@ -33,7 +33,12 @@ export function RunTable({ rows }: { rows: Run[] }) {
               <td className="px-4">
                 <RunStatus status={run.status} />
               </td>
-              <td className="px-4">{run.mode}</td>
+              <td className="px-4">
+                {run.mode}
+                {run.mode === 'application' && run.case_key && (
+                  <span className="block font-mono text-xs text-muted">{run.case_key}</span>
+                )}
+              </td>
               <td className="px-4">{duration(run.usage?.duration_ms)}</td>
               <td className="px-4">
                 {run.usage

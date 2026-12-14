@@ -7,6 +7,10 @@
     "input_schema": "9785940ca038a076bd891f6b7d549278bcd44f648cd1073ef8ef09efdd52f93b",
     "output_schema": "2ded22013abc25b8bcc574da01f8496c8191680fa5f4478c4b733413d7a10e77"
   },
+  "sample_final_to_findings@1.0.0": {
+    "input_schema": "c3e16ee8bc0a0357b5e157ffbbae068fb9395812b25012e8c2568cea1586e4f0",
+    "output_schema": "92dbdb41c6c4a0d1365a3ae6d327554454cc370323ff4653fff34e4131db959d"
+  },
   "split_document@1.0.0": {
     "input_schema": "d8e8b9d6c145c41e0dcfe177675fd9ad60385301c6692ac4aafe3678c30b480a",
     "output_schema": "11146ac15d93435c63e4c48473623d5e2ebe818800f7cc0f0564f4f1a62f1c75"

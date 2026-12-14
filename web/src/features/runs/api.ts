@@ -9,6 +9,8 @@ export type Run = {
   memory_mode: string;
   queued_at: string;
   session_id?: string;
+  application_id?: string;
+  case_key?: string;
   input?: unknown;
   output?: unknown;
   error?: { message: string };

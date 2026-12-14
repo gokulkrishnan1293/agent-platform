@@ -10,6 +10,7 @@ import { getDraft } from '../api';
 import { stepSkills } from '../definitionFacts';
 import { useAgent, useAgentVersion } from '../hooks/useAgents';
 import { ContractView } from './ContractView';
+import { CallIt } from './CallIt';
 import { OverviewTab } from './OverviewTab';
 import { StepsList } from './StepsList';
 import { VersionList } from './VersionList';
@@ -25,7 +26,7 @@ const TABS: Tab<TabId>[] = [
   { id: 'versions', label: 'Versions' },
   { id: 'call', label: 'Call it' },
 ];
-const LATER: Partial<Record<TabId, [string, number]>> = { call: ['Call it', 7] };
+const LATER: Partial<Record<TabId, [string, number]>> = {};
 
 /** A quick look at one agent: its latest version, or its draft before the first publish. */
 export function AgentDrawer({ name, onClose }: { name: string; onClose: () => void }) {
@@ -36,6 +37,7 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
   const draft = useQuery({ queryKey: ['agents', name, 'draft'], queryFn: () => getDraft(name) });
   const definition = latest ? version.data?.definition : draft.data?.definition;
   const later = LATER[tab];
+  const apps = agent.data?.applications ?? [];
   const title = (
     <>
       <div className="flex items-center gap-3">
@@ -71,13 +73,16 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="Agent" />
       <div role="tabpanel" className="pt-5">
         {agent.isError && <p className="text-sm text-danger">{agent.error.message}</p>}
-        {tab === 'overview' && definition && <OverviewTab definition={definition} />}
+        {tab === 'overview' && definition && <OverviewTab definition={definition} applications={apps} />}
         {tab === 'steps' && definition && <StepsList definition={definition} name={name} />}
         {tab === 'contract' && definition && <ContractView definition={definition} />}
-        {tab === 'memory' && <MemoryTab agent={name} />}
+        {tab === 'memory' && <MemoryTab agent={name} choices={apps.map((a) => a.name)} />}
         {tab === 'review' && definition && <ReviewTab agent={name} skills={stepSkills(definition)} />}
         {tab === 'evals' && <LatestEval agent={name} />}
-        {tab === 'versions' && <VersionList name={name} versions={agent.data?.published ?? []} />}
+        {tab === 'versions' && (
+          <VersionList name={name} versions={agent.data?.published ?? []} applications={apps} />
+        )}
+        {tab === 'call' && <CallIt agent={name} definition={definition} applications={apps} />}
         {later && <ComingInSlice area={later[0]} slice={later[1]} />}
       </div>
     </Drawer>

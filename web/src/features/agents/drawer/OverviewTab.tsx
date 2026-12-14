@@ -2,9 +2,12 @@ import type { AgentDefinition } from '../../../lib/contracts';
 import { useLatestScore } from '../../evals';
 import { useAgent } from '../hooks/useAgents';
 import { stepTools } from '../definitionFacts';
+import type { PinnedBy } from '../types';
 
 /** Recent run metrics and the tools the agent may call. */
-export function OverviewTab({ definition }: { definition: AgentDefinition }) {
+type Props = { definition: AgentDefinition; applications?: PinnedBy[] };
+
+export function OverviewTab({ definition, applications = [] }: Props) {
   const stats = useAgent(definition.name).data?.activity;
   const score = useLatestScore(definition.name);
   const tiles = [
@@ -36,6 +39,17 @@ export function OverviewTab({ definition }: { definition: AgentDefinition }) {
               className="rounded-full bg-link-soft px-2.5 py-0.5 font-mono text-xs text-link-ink"
             >
               {tool}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h3 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Applications</h3>
+        {applications.length === 0 && <p className="text-sm text-muted">Not linked to an application.</p>}
+        <ul className="flex flex-wrap gap-2">
+          {applications.map((a) => (
+            <li key={a.name} className="rounded-full border border-line px-2.5 py-0.5 text-xs">
+              {a.name} <span className="font-mono text-muted">@{a.version}</span>
             </li>
           ))}
         </ul>
