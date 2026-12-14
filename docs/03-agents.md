@@ -12,7 +12,7 @@ Contract: [contracts/agent-definition.schema.json](contracts/agent-definition.sc
 | `description` | One or two sentences; shown on cards and to consuming systems. |
 | `input_schema` | JSON Schema for the run input. |
 | `output_schema` | JSON Schema for the run output. May declare item collections (below). |
-| `model` | Default model settings for agent steps: LiteLLM model string, temperature, max tokens, extra params. |
+| `model` | Default model settings for agent steps: model id as listed by the LiteLLM proxy (picked from its model list), temperature, max tokens, extra params. |
 | `steps` | Ordered list of tool steps and agent steps. |
 | `output` | Reference to what becomes the run output. Default: the last step's output. |
 | `memory` | Memory policy: keys, how many items to load, which steps receive them. See [06-memory.md](06-memory.md). |

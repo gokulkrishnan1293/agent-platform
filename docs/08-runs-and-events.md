@@ -47,7 +47,7 @@ runtime, never by tool or skill authors (tools may add `log` events through `Too
 |---|---|---|
 | `run_started`, `run_finished` | Run boundaries | status, usage |
 | `step_started`, `step_finished` | Each step (each `for_each` element has its own `item_index`) | step id, type, duration, output ref |
-| `model_call` | Each model call | model, tokens in/out, latency, skill sha256, **context breakdown**, tool calls requested |
+| `model_call` | Each model call | model, tokens in/out, latency, cost (if the proxy reports it), skill sha256, **context breakdown**, tool calls requested, decision summary |
 | `tool_call` | Each tool call, from a tool step or from a model | tool name and exact version, args ref, result ref, status, duration, called_by (`step` / `model`) |
 | `memory_read` | `load_memory` and `recall_memory` | items with rank and score |
 | `memory_write` | `write_episode`, feedback job | item ids, kind |
@@ -61,7 +61,9 @@ Each event has `id`, `run_id`, `seq` (gapless per run), `parent_id` (the step or
 **Context breakdown** on `model_call` events: estimated tokens per section — `preamble`, `skill`, `memory`, `inputs`,
 `tool_results`, `history` — so the run inspector can show what filled the context at every call.
 
-Events record what happened and the decisions in structured fields. Hidden model reasoning is not stored.
+Events record what happened and the decisions in structured fields. **Decision summary** on `model_call` events is
+the visible text the model returned alongside its tool calls, truncated to 2,000 characters; skills may ask for a
+one-line reason before each tool call so the inspector has one to show. Hidden model reasoning is not stored.
 
 ## Streaming
 

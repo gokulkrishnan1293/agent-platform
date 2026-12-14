@@ -60,13 +60,14 @@ LangGraph's checkpoint tables are created by `langgraph-checkpoint-postgres` in 
 
 | Table | Key columns |
 |---|---|
-| `users` | `id`, `email`, `name`, `role` (`admin`/`editor`/`viewer`), `created_at` |
+| `users` | `id`, `okta_sub` (unique), `email`, `name`, `role` (`admin`/`editor`/`viewer`, refreshed from Okta groups at each sign-in), `created_at`, `last_seen_at` |
+| `api_clients` | `id`, `okta_client_id` (unique), `application_id`, `name`, `created_by`, `created_at`, `disabled_at` |
 
-Authentication in phase 1 is local (see [open-questions.md](open-questions.md)).
+Authentication is Okta ([12-api.md](12-api.md#auth)). No passwords or platform-issued tokens are stored.
 
 ## First migrations
 
-1. `0001_registry`: `users`, `tools`, `skills`, `skill_versions`, `agents`, `agent_drafts`, `agent_versions`, link tables.
+1. `0001_registry`: `users`, `api_clients`, `tools`, `skills`, `skill_versions`, `agents`, `agent_drafts`, `agent_versions`, link tables.
 2. `0002_runs`: `sessions`, `runs`, `run_items`, `run_events`, `jobs`, `blobs`.
 3. `0003_evals`: eval tables.
 4. `0004_memory`: `memories`, `episodes`, `memory_reviews`.

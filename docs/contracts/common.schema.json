@@ -40,7 +40,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "description": "Model name as configured in the LiteLLM proxy, e.g. claude-sonnet-5-5. The runtime calls it as litellm_proxy/<name>." },
+        "name": { "type": "string", "description": "Model id exactly as the LiteLLM proxy's model list returns it (it may or may not carry a provider prefix). Opaque to the platform; the runtime calls it as litellm_proxy/<name>." },
         "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
         "max_tokens": { "type": "integer", "minimum": 1 },
         "params": { "type": "object", "description": "Extra provider params passed through LiteLLM." }
@@ -65,7 +65,8 @@
         "tokens_out": { "type": "integer", "minimum": 0 },
         "model_calls": { "type": "integer", "minimum": 0 },
         "tool_calls": { "type": "integer", "minimum": 0 },
-        "duration_ms": { "type": "integer", "minimum": 0 }
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": ["number", "null"], "minimum": 0, "description": "Sum of the costs the proxy reported; null when it reported none." }
       }
     },
     "blob_ref": {

@@ -48,15 +48,22 @@ Pin LangChain, LangGraph and `langchain-litellm` versions in `uv.lock`; they mov
 
 ## Model access
 
-Two pieces in `core`, and nothing else in the codebase imports a model provider:
+Three pieces in `core`, and nothing else in the codebase imports a model provider:
 
 1. **Model factory** — `make_chat_model(settings)` turns an agent step's model settings (name, temperature, max
    tokens, extra params) into `ChatLiteLLM(model="litellm_proxy/<name>", api_base=LLM_BASE_URL, api_key=<token>)`.
-   Agent definitions store the **proxy's model name** (e.g. `claude-sonnet-5-5`); the factory adds the prefix. The
-   token comes from a pluggable auth provider: a static key (`LLM_API_KEY`) or Okta client credentials (token cached
-   and refreshed before expiry).
-2. **Event callback** — a LangChain callback handler attached to every run. It records each model call (tokens from
-   `usage_metadata`, latency, model, context breakdown) and each tool call as events.
+   `<name>` is the model id **exactly as the proxy lists it**. Some ids carry a provider prefix
+   (`bedrock/…`, `anthropic/…`) and some don't; the platform never adds, strips or rewrites anything except the
+   `litellm_proxy/` routing prefix that `ChatLiteLLM` needs. The token comes from Okta client credentials, cached and
+   refreshed before expiry.
+2. **Model catalog** — `list_models()` calls the proxy's model list endpoint (`GET {LLM_BASE_URL}/v1/models`, with
+   the same Okta token) and caches the result for 5 minutes. It feeds the model picker in the agent builder
+   (`GET /models`), draft validation (a model the proxy doesn't list is a warning on the step) and the publish gate
+   (an unlisted model blocks publishing). If the proxy can't be reached, the picker falls back to free text with a
+   warning, and publish stays blocked until the model is confirmed.
+3. **Event callback** — a LangChain callback handler attached to every run. It records each model call (tokens from
+   `usage_metadata`, latency, model, context breakdown, and cost when the proxy reports it) and each tool call as
+   events.
 
 All model traffic, in every environment, goes through the LiteLLM proxy; nothing calls a provider directly. Unit tests
 and offline development use `LLM_MODE=fake`, which swaps the factory for a fake chat model; tests that need the proxy
@@ -100,6 +107,8 @@ Dependency direction is one way: `tools → core`, `db → core`, `api → core,
 
 - `make db-up` starts Postgres in Docker; `make migrate` runs `alembic upgrade head`.
 - `make dev` runs API (:8000), worker and Vite (:5173).
-- `.env` holds `DATABASE_URL`, `LLM_MODE` (`proxy` or `fake`), `LLM_BASE_URL`, `LLM_AUTH` (`key` or `okta`),
-  `LLM_API_KEY` or `OKTA_TOKEN_URL` / `OKTA_CLIENT_ID` / `OKTA_CLIENT_SECRET` / `OKTA_SCOPE`, `BLOB_DIR`, `CORS_ORIGINS`.
+- `.env` holds `DATABASE_URL`, `LLM_MODE` (`proxy` or `fake`), `LLM_BASE_URL` (the company LiteLLM proxy),
+  `OKTA_TOKEN_URL` / `OKTA_CLIENT_ID` / `OKTA_CLIENT_SECRET` / `OKTA_SCOPE` (the proxy client), `AUTH_MODE`, `ENV`, `OKTA_ISSUER` / `OKTA_AUDIENCE` / `OKTA_UI_CLIENT_ID` / `OKTA_ROLE_GROUPS` (user sign-in), `BLOB_DIR`, `CORS_ORIGINS`. `.env` is
+  git-ignored; `.env.example` lists the names with no values. Until the Okta values are filled in, run with
+  `LLM_MODE=fake`; the model picker then shows free text.
 - Synthetic sample documents live in `data/samples/`. No real patient data anywhere in the repo or the dev database.

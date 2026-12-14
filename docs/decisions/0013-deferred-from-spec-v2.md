@@ -12,5 +12,5 @@ Status: Accepted · 2026-12-14
 | Reflection step | Deferred, off by default | Promotion by code first; measure before adding model cost. |
 | Bounding boxes, dollar value on cards | Dropped | As in SPEC_v2. Token cost is shown; claim value is not. |
 | Flows, Reconcile, merge node, Application Studio pipeline | Phase 2 | Phase 1 applications run single agents. |
-| Register-agent wizard (ARN, manifest) | Dropped | Agents are created in the UI; nothing external to register. |
-| Movie view, orbs | Deferred | The run inspector's replay covers the need. |
+| Register-agent wizard (ARN, manifest) | Dropped | Agents are created in the UI; nothing external to register. Its layout is reused for New agent ([0014](0014-ui-direction.md)). |
+| Movie view, orbs | Movie: kept as the inspector's Replay layout ([0014](0014-ui-direction.md)). Orbs: deferred | Replay reads the saved event log; orbs need multi-agent flows. |

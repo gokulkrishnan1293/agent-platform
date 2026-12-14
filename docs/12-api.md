@@ -8,6 +8,7 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 | Method | Path | Does |
 |---|---|---|
+| GET | `/models` | Models the LiteLLM proxy lists (cached 5 min); `available: false` with a reason if the proxy can't be reached |
 | GET | `/tools` · `/tools/{name}` | Catalog; versions and usage |
 | POST | `/tools/{name}/{version}/test` | "Try it": runs the tool as a `tool_test` run |
 | GET, POST | `/skills` | List, create |
@@ -71,5 +72,14 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 ## Auth
 
-Phase 1: a bearer token per user, issued locally; roles `admin`, `editor`, `viewer`. Consuming systems get a token
-scoped to their application. SSO is out of scope ([open-questions.md](open-questions.md)).
+Okta for everyone ([0015](decisions/0015-auth-okta.md)). The API issues no tokens of its own.
+
+- **People (UI):** Okta OIDC, authorization code with PKCE. The UI sends the Okta access token as a bearer token.
+- **Consuming systems:** Okta client credentials. Each Okta client id is registered against one application in
+  `api_clients` and can call only that application's run and feedback endpoints.
+- **Checking a token:** the API verifies the signature against Okta's JWKS (cached), plus issuer, audience and
+  expiry. A person's first request creates their `users` row.
+- **Roles:** `admin`, `editor`, `viewer`, taken from the Okta groups claim. Which group maps to which role is
+  configuration (`OKTA_ROLE_GROUPS`). A person in no mapped group gets 403.
+- **Local development:** with `AUTH_MODE=dev` the API accepts a fixed dev admin user and does no token checks.
+  It refuses to start in dev mode unless `ENV=local`.
