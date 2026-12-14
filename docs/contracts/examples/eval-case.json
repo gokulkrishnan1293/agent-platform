@@ -1,0 +1,16 @@
+{
+  "id": "evc_01JF3N0A1B2C3D4E5F6G7H8J9K",
+  "eval_set": "diagnosis-golden",
+  "revision": 1,
+  "input": { "document_id": "doc_01JF3M1Z9Y8X7W6V5T4S3R2Q1P", "document_type": "er_record", "billed_codes": ["I21.4", "E11.65"] },
+  "expected": {
+    "diagnoses": [
+      { "code": "E11.65", "code_system": "ICD-10-CM", "evidence": [ { "page": 11, "quote": "Type 2 diabetes mellitus with hyperglycemia" } ] },
+      { "code": "R07.9", "code_system": "ICD-10-CM", "evidence": [ { "page": 11, "quote": "Chest pain, unspecified" } ] },
+      { "code": "E87.6", "code_system": "ICD-10-CM", "evidence": [ { "page": 10, "quote": "Hypokalemia repleted with oral potassium chloride" } ] }
+    ]
+  },
+  "tags": ["chest_pain", "synthetic"],
+  "source": "feedback",
+  "source_ref": "fbk_01JF3J0A1B2C3D4E5F6G7H8J9P"
+}

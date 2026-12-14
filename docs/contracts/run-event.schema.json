@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-event.schema.json",
+  "title": "Run event",
+  "type": "object",
+  "required": ["id", "run_id", "seq", "kind", "ts", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "run_id": { "$ref": "common.schema.json#/$defs/id" },
+    "seq": { "type": "integer", "minimum": 1 },
+    "parent_id": { "$ref": "common.schema.json#/$defs/id" },
+    "step_id": { "type": "string" },
+    "item_index": { "type": ["integer", "null"] },
+    "kind": {
+      "enum": ["run_started", "run_finished", "step_started", "step_finished", "model_call", "tool_call",
+               "memory_read", "memory_write", "validation", "log", "error"]
+    },
+    "ts": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "duration_ms": { "type": "integer", "minimum": 0 },
+    "blob": { "$ref": "common.schema.json#/$defs/blob_ref" },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "model_call" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/model_call" } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "tool_call" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/tool_call" } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "memory_read" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/memory_read" } } }
+    }
+  ],
+  "$defs": {
+    "model_call": {
+      "type": "object",
+      "required": ["model", "tokens_in", "tokens_out"],
+      "properties": {
+        "model": { "type": "string" },
+        "turn": { "type": "integer", "minimum": 1 },
+        "tokens_in": { "type": "integer", "minimum": 0 },
+        "tokens_out": { "type": "integer", "minimum": 0 },
+        "skill": { "$ref": "common.schema.json#/$defs/skill_ref" },
+        "skill_sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+        "context": {
+          "type": "object",
+          "description": "Estimated tokens per context section.",
+          "additionalProperties": false,
+          "properties": {
+            "preamble": { "type": "integer" }, "skill": { "type": "integer" }, "memory": { "type": "integer" },
+            "inputs": { "type": "integer" }, "tool_results": { "type": "integer" }, "history": { "type": "integer" }
+          }
+        },
+        "tool_calls_requested": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "tool_call": {
+      "type": "object",
+      "required": ["tool", "version", "called_by", "status"],
+      "properties": {
+        "tool": { "type": "string" },
+        "version": { "$ref": "common.schema.json#/$defs/semver" },
+        "called_by": { "enum": ["step", "model"] },
+        "args": { "type": "object", "description": "Inline when small; otherwise in the event blob." },
+        "result_summary": { "type": "string" },
+        "status": { "enum": ["ok", "error"] },
+        "error": { "type": "string" }
+      }
+    },
+    "memory_read": {
+      "type": "object",
+      "required": ["scope", "items"],
+      "properties": {
+        "scope": { "type": "string" },
+        "source": { "enum": ["load_memory", "recall_memory"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["memory_id", "rank"],
+            "properties": {
+              "memory_id": { "$ref": "common.schema.json#/$defs/id" },
+              "kind": { "type": "string" },
+              "rank": { "type": "integer", "minimum": 1 },
+              "score": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

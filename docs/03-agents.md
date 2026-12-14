@@ -1,0 +1,171 @@
+# 3. Agents
+
+An agent is data: a row in Postgres, built in the UI, versioned, and turned into a LangGraph graph when it runs.
+Contract: [contracts/agent-definition.schema.json](contracts/agent-definition.schema.json).
+
+## What an agent definition holds
+
+| Field | Meaning |
+|---|---|
+| `name` | Slug, unique (`reader`, `diagnosis`). |
+| `version` | Semver. Breaking change to `input_schema` or `output_schema` → major. |
+| `description` | One or two sentences; shown on cards and to consuming systems. |
+| `input_schema` | JSON Schema for the run input. |
+| `output_schema` | JSON Schema for the run output. May declare item collections (below). |
+| `model` | Default model settings for agent steps: LiteLLM model string, temperature, max tokens, extra params. |
+| `steps` | Ordered list of tool steps and agent steps. |
+| `output` | Reference to what becomes the run output. Default: the last step's output. |
+| `memory` | Memory policy: keys, how many items to load, which steps receive them. See [06-memory.md](06-memory.md). |
+| `limits` | Run-wide limits: total tokens, wall-clock timeout. |
+| `eval_gate` | Which eval set and pass criteria a draft must meet before it can be published. |
+
+## Steps
+
+Steps run in order. Every step has an `id` (slug, unique within the agent), `inputs` (a map of references and
+literals), and optionally `for_each`.
+
+### Tool step
+
+Calls one tool, always. No model.
+
+```yaml
+- id: split
+  type: tool
+  tool: { name: split_document, version: "1" }   # major version; resolved to exact at publish
+  inputs: { document: $input.document }
+```
+
+### Agent step
+
+A model with a skill and a set of allowed tools. The runtime runs a loop:
+
+1. Build the context: platform preamble + skill body + "What you've learned" (memory, if this step receives it) +
+   the step inputs as JSON.
+2. Call the model with the allowed tools **plus `submit_output`**, a tool the runtime adds whose arguments are the
+   step's output schema.
+3. Run any tool calls, append results, repeat.
+4. Stop when the model calls `submit_output` with arguments that validate. If they don't validate, the error goes
+   back to the model; after `limits.max_invalid_outputs` (default 2) the step fails.
+5. Stop with `limit_exceeded` if `max_turns`, `max_tool_calls` or the token budget runs out.
+
+```yaml
+- id: read_pages
+  type: agent
+  skill: { name: reader.extract, version: 2 }
+  tools:
+    - { name: rerender_page, version: "1" }
+  output_schema: { $ref: page_result }          # inline JSON Schema in the stored row
+  model: { temperature: 0 }                     # overrides agent-level defaults
+  limits: { max_turns: 4, max_tool_calls: 6 }
+  inputs: { page: $item, document_id: $input.document.id }
+  for_each: $steps.split.pages
+  max_concurrency: 8
+```
+
+Using `submit_output` instead of free-text JSON means the loop has one clear end, the output is always validated,
+and the same code works for every provider LiteLLM supports.
+
+### `for_each`
+
+Runs the step once per element of a list, in parallel up to `max_concurrency` (LangGraph `Send`). Inside the step,
+`$item` is the element and `$index` its position. The step's output is the list of per-element outputs, in input
+order. `on_item_error`: `fail` (default) fails the step if any element fails; `skip` records the error and leaves
+`null` in that position.
+
+Use `for_each` whenever every element must be handled. Don't rely on the model to loop over a list itself.
+
+### References
+
+Inputs are literals or references. One syntax, resolved by the runtime before a step runs:
+
+| Reference | Resolves to |
+|---|---|
+| `$input.<path>` | The run input |
+| `$steps.<step_id>.<path>` | The output of an earlier step (a list, for a `for_each` step) |
+| `$item`, `$item.<path>` | The current element inside a `for_each` step |
+| `$index` | Its position |
+
+Paths are dot-separated field names. A reference to a later step, an unknown step or a field the source schema
+doesn't have is rejected when the draft is saved, not at run time.
+
+### Locked steps
+
+The runtime adds these; they show on the canvas as locked nodes and cannot be removed or reordered:
+
+| Locked step | Where | Does |
+|---|---|---|
+| `load_memory` | Before the first step | Recalls memory for this run's scope and task keys ([06-memory.md](06-memory.md)). Skipped when memory mode is `off`. |
+| `validate_output` | After the last step | Validates the run output against `output_schema`; assigns `item_id` and lineage to item collections. |
+| `write_episode` | After `validate_output` | Builds the episode from the run's events and writes it. Skipped when memory mode is `off` or `frozen`. |
+
+### Item collections
+
+An output schema marks arrays whose elements are tracked one by one:
+
+```json
+"x-item-collections": {
+  "diagnoses": { "path": "diagnoses", "label": "code" }
+}
+```
+
+For each element of a collection, the runtime:
+
+- assigns an `item_id` (stable for the life of the run),
+- records **lineage**: which step (and `for_each` index) produced it,
+- accepts an optional `memory_used: [memory_id, …]` from the model, which is checked against the memory items actually
+  loaded for that step (unknown ids are dropped and logged).
+
+Feedback, evals and the run inspector all work per item through these ids.
+
+## Versions, drafts and publishing
+
+```
+draft ──save──► draft ──eval run passes gate──► publish ──► version 1.2.0 (immutable)
+  ▲                                                              │
+  └──────────────── "new draft from version" ◄───────────────────┘
+```
+
+- Every agent has at most one **draft**, editable in the UI. Saving validates the definition (schemas, references,
+  tools exist, skill versions exist) but does not create a version.
+- **Publishing** requires an eval run of the draft that meets `eval_gate`. The eval run records the draft's
+  `definition_hash`; publish is refused if the draft changed since.
+- At publish, tool major versions are resolved to exact versions and skill versions are already exact. The stored
+  version is immutable. Version numbers are proposed by the UI (major if a contract changed incompatibly, else minor)
+  and confirmed by the user.
+- Versions are never deleted while an application pins them or runs reference them; they can be **deprecated**.
+- Playground runs may use the draft or any version. Application runs use the pinned version only. Eval runs use a
+  draft snapshot or a version.
+
+## How a run executes
+
+1. The worker claims a `run` job and loads the agent version (or draft snapshot). Built graphs are cached by
+   `definition_hash`.
+2. The graph builder compiles: `load_memory → step 1 → … → step N → validate_output → write_episode`. A `for_each` step
+   becomes a fan-out with `Send` and a fan-in.
+3. Every node runs inside the event callback, so each model call, tool call and memory access becomes an event.
+4. State between steps holds `input`, `steps.<id>.output`, loaded memory, and counters. Large values are stored in
+   blob storage and the state keeps a reference.
+5. On success the run's output, token totals and status are written; on failure the error, the failing step and the
+   last checkpoint are kept so the run can be retried.
+
+## Example: a coder-style agent
+
+One agent step that decides what to read:
+
+```yaml
+name: diagnosis
+version: 0.1.0
+steps:
+  - id: find_diagnoses
+    type: agent
+    skill: { name: diagnosis.er, version: 1 }
+    tools:
+      - { name: read_page_map, version: "1" }
+      - { name: read_page, version: "1" }
+      - { name: lookup_code, version: "1" }
+    output_schema: { … diagnoses item collection … }
+    limits: { max_turns: 12, max_tool_calls: 30 }
+    inputs: { document_id: $input.document_id, billed_codes: $input.billed_codes }
+```
+
+A full stored example is in [contracts/examples/agent-reader.json](contracts/examples/agent-reader.json).

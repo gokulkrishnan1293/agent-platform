@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feedback.schema.json",
+  "title": "Feedback",
+  "$defs": {
+    "request": {
+      "title": "Feedback request (POST /applications/{app}/feedback)",
+      "type": "object",
+      "required": ["agent", "case_key", "revision", "final_answer"],
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "$ref": "common.schema.json#/$defs/slug" },
+        "case_key": { "type": "string", "maxLength": 200 },
+        "run_id": { "$ref": "common.schema.json#/$defs/id", "description": "Optional; default is the latest succeeded run for the case key." },
+        "revision": { "type": "integer", "minimum": 1 },
+        "final_answer": { "type": "object", "description": "In the application's format (mapped by the policy's mapper) or in the agent's output contract." },
+        "partial": { "type": "boolean", "description": "Overrides the policy for this request." },
+        "source": { "type": "string" }
+      }
+    },
+    "policy": {
+      "title": "Feedback policy for one pinned agent in an application",
+      "type": "object",
+      "required": ["key", "collections"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "const": "case_key" },
+        "window_days": { "type": "integer", "minimum": 1, "default": 30 },
+        "mapper": { "$ref": "common.schema.json#/$defs/tool_ref" },
+        "partial": { "type": "boolean", "default": false },
+        "collections": {
+          "type": "object",
+          "additionalProperties": { "$ref": "common.schema.json#/$defs/collection_compare" }
+        }
+      }
+    },
+    "item_outcome": {
+      "type": "object",
+      "required": ["collection", "outcome"],
+      "properties": {
+        "collection": { "type": "string" },
+        "item_id": { "$ref": "common.schema.json#/$defs/id" },
+        "outcome": { "enum": ["confirmed", "corrected", "extra", "missed"] },
+        "changed_fields": { "type": "array", "items": { "type": "string" } },
+        "final_value": { "type": ["object", "null"] }
+      }
+    }
+  }
+}

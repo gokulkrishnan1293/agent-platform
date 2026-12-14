@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$", "maxLength": 80 },
+    "id": { "type": "string", "pattern": "^[a-z]{2,4}_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "major_or_semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)(\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*))?$" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "json_schema": { "type": "object", "description": "An embedded JSON Schema." },
+    "reference": {
+      "type": "string",
+      "description": "A value reference: $input.<path>, $steps.<step_id>.<path>, $item[.<path>], $index.",
+      "pattern": "^\\$(input|steps\\.[a-z][a-z0-9_]*|item|index)(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+    },
+    "value_or_reference": {
+      "description": "A literal value, or a string starting with $ that is a reference."
+    },
+    "tool_ref": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/slug" },
+        "version": { "$ref": "#/$defs/major_or_semver", "description": "Major in drafts; exact semver in published versions." }
+      }
+    },
+    "skill_ref": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/slug" },
+        "version": { "oneOf": [ { "type": "integer", "minimum": 1 }, { "const": "draft" } ] }
+      }
+    },
+    "model_settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "LiteLLM model string, e.g. anthropic/claude-sonnet-5-5 or litellm_proxy/coder." },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+        "max_tokens": { "type": "integer", "minimum": 1 },
+        "params": { "type": "object", "description": "Extra provider params passed through LiteLLM." }
+      }
+    },
+    "step_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_turns": { "type": "integer", "minimum": 1, "default": 10 },
+        "max_tool_calls": { "type": "integer", "minimum": 0, "default": 30 },
+        "max_tokens": { "type": "integer", "minimum": 1 },
+        "max_invalid_outputs": { "type": "integer", "minimum": 0, "default": 2 },
+        "timeout_s": { "type": "number", "minimum": 1 }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tokens_in": { "type": "integer", "minimum": 0 },
+        "tokens_out": { "type": "integer", "minimum": 0 },
+        "model_calls": { "type": "integer", "minimum": 0 },
+        "tool_calls": { "type": "integer", "minimum": 0 },
+        "duration_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "blob_ref": {
+      "type": "object",
+      "required": ["blob_id", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "blob_id": { "$ref": "#/$defs/id" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "mime": { "type": "string" },
+        "size": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "comparator": {
+      "description": "exact | normalised | set | number | judge | tool:<name>@<version>, or an object with options.",
+      "oneOf": [
+        { "enum": ["exact", "normalised", "set", "number", "judge"] },
+        { "type": "string", "pattern": "^tool:[a-z][a-z0-9_]*@\\d+$" },
+        {
+          "type": "object",
+          "required": ["comparator"],
+          "properties": {
+            "comparator": { "type": "string" },
+            "abs_tolerance": { "type": "number" },
+            "rel_tolerance": { "type": "number" },
+            "rubric": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "collection_compare": {
+      "type": "object",
+      "required": ["match"],
+      "additionalProperties": false,
+      "properties": {
+        "match": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Fields that pair an item with its counterpart." },
+        "compare": { "type": "object", "additionalProperties": { "$ref": "#/$defs/comparator" }, "description": "Fields whose difference counts, with how to compare them." },
+        "producer_step": { "$ref": "#/$defs/slug", "description": "Step charged with missed items (feedback only)." }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "mem_01JF3J0A1B2C3D4E5F6G7H8J9N",
+  "scope": { "kind": "application", "agent": "diagnosis", "application_id": "app_01JF3K9A1B2C3D4E5F6G7H8J9K" },
+  "kind": "correction",
+  "status": "active",
+  "text": "Returned I21.4 (NSTEMI) when troponin was negative and the provider wrote 'acute coronary syndrome ruled out'. The reviewed answer had no I21.4 and coded R07.9 chest pain instead.",
+  "body": {
+    "collection": "diagnoses",
+    "outcome": "extra",
+    "item_id": "itm_01JF3H9A1B2C3D4E5F6G7H8J9K",
+    "agent_value": { "code": "I21.4", "code_system": "ICD-10-CM" },
+    "final_value": null,
+    "changed_fields": [],
+    "producer_step": "find_diagnoses"
+  },
+  "keys": { "document_type": "er_record" },
+  "signature": "diagnoses|extra|I21",
+  "confidence": 0.6,
+  "helped": 0,
+  "hurt": 0,
+  "uses": 2,
+  "provenance": {
+    "agent_version": "0.2.0",
+    "skill_versions": [ { "name": "diagnosis.er", "version": 2 } ],
+    "run_ids": ["run_01JF3H8A1B2C3D4E5F6G7H8J9K"],
+    "case_keys": ["APPEAL-2104"],
+    "feedback_ids": ["fbk_01JF3J0A1B2C3D4E5F6G7H8J9P"],
+    "written_by": "feedback_job"
+  },
+  "created_at": "2026-12-13T16:20:00Z",
+  "updated_at": "2026-12-14T10:00:42Z"
+}

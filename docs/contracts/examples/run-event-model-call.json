@@ -1,0 +1,21 @@
+{
+  "id": "evt_01JF3M2B1C2D3E4F5G6H7J8K9M",
+  "run_id": "run_01JF3M2A7B8C9D0E1F2G3H4J5K",
+  "seq": 14,
+  "parent_id": "evt_01JF3M2B0C2D3E4F5G6H7J8K9M",
+  "step_id": "find_diagnoses",
+  "item_index": null,
+  "kind": "model_call",
+  "ts": "2026-12-14T10:00:12Z",
+  "duration_ms": 2300,
+  "data": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "turn": 4,
+    "tokens_in": 2037,
+    "tokens_out": 25,
+    "skill": { "name": "diagnosis.er", "version": 3 },
+    "skill_sha256": "9f2e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e",
+    "context": { "preamble": 420, "skill": 387, "memory": 120, "inputs": 190, "tool_results": 735, "history": 185 },
+    "tool_calls_requested": ["lookup_code"]
+  }
+}

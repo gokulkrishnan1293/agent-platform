@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval-case.schema.json",
+  "title": "Eval case and scoring",
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["eval_set", "input", "expected", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "eval_set": { "type": "string" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "input": { "type": "object", "description": "Valid against the agent's input_schema." },
+        "expected": { "type": "object", "description": "Valid against the agent's output_schema, or a partial of it." },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "source": { "enum": ["manual", "upload", "playground", "feedback"] },
+        "source_ref": { "type": "string", "description": "Run id or feedback id the case came from." }
+      }
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "collections": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/collection_compare" } },
+        "fields": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/comparator" } }
+      }
+    }
+  }
+}
