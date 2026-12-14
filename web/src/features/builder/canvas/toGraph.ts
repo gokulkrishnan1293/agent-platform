@@ -44,6 +44,10 @@ export function toGraph(definition: AgentDefinition, problems: Problem[], select
     id: `${nodes[index]?.id}->${node.id}`,
     source: nodes[index]?.id ?? '',
     target: node.id,
+    style: {
+      stroke: node.data.selected ? 'var(--color-accent)' : 'var(--color-event-input)',
+      strokeWidth: 2,
+    },
   }));
   return { nodes, edges };
 }

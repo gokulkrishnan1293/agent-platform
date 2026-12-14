@@ -29,7 +29,7 @@ export function SkillHistory({ name, versions }: { name: string; versions: Skill
       <ul className="flex flex-col gap-2">
         {versions.map((v) => (
           <li key={key(v)} className="rounded-lg border border-line-2 p-3 text-sm">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono">v{v.version}</span>
               <Pill tone={v.status === 'published' ? 'good' : 'warn'}>{v.status}</Pill>
               <span className="text-xs text-muted">{formatTime(v.published_at ?? v.created_at)}</span>
@@ -42,7 +42,7 @@ export function SkillHistory({ name, versions }: { name: string; versions: Skill
       </ul>
       {versions.length > 1 && (
         <section className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             Diff {picker(from, setFrom, 'Diff from')} → {picker(to, setTo, 'Diff to')}
           </div>
           <SkillDiffView name={name} from={from} to={to} />

@@ -1,6 +1,6 @@
 """Turning a valid draft into a publishable version: checks, then tool versions resolved to exact.
 
-The eval gate is not checked yet; it arrives with evaluation (slice 5).
+The eval gate is checked by the caller, which has the eval runs (docs/07-evaluation.md#the-publish-gate).
 """
 
 import copy

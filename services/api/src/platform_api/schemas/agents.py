@@ -22,6 +22,7 @@ class AgentOut(BaseModel):
     versions: int
     draft_updated_at: datetime | None
     draft_errors: int
+    activity: dict
     steps: int
     """Steps in the draft."""
 
@@ -33,9 +34,12 @@ class AgentVersionSummary(BaseModel):
     definition_hash: str
     published_by: str
     published_at: datetime
+    gate_eval_run_id: str | None = None
+    """The eval run that met the gate; null when published ungated."""
 
 
 class AgentDetail(AgentOut):
+    step_counts: dict[str, int]
     published: list[AgentVersionSummary]
     """Newest first."""
 

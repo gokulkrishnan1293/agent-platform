@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import type { AgentDefinition } from '../../../lib/contracts';
+import { useAgent } from '../hooks/useAgents';
 import { Pill } from '../../../ui';
 
 const LOCKED_BEFORE = ['load_memory'];
@@ -8,6 +9,7 @@ const LOCKED_AFTER = ['validate_output', 'write_episode'];
 
 /** The steps as a vertical list, with the runtime's locked steps around them. */
 export function StepsList({ definition, name }: { definition: AgentDefinition; name: string }) {
+  const counts = useAgent(name).data?.step_counts;
   return (
     <div className="flex flex-col gap-3">
       <ol className="flex flex-col gap-2">
@@ -23,6 +25,7 @@ export function StepsList({ definition, name }: { definition: AgentDefinition; n
                 ? `${step.tool.name}@${step.tool.version}`
                 : `${step.skill.name} v${step.skill.version}`}
             </span>
+            <span className="text-xs text-muted">{counts?.[step.id] ?? 0} runs</span>
             {step.for_each && (
               <span className="ml-auto font-mono text-xs text-link">for_each {step.for_each}</span>
             )}
@@ -32,7 +35,7 @@ export function StepsList({ definition, name }: { definition: AgentDefinition; n
           <Locked key={id} id={id} />
         ))}
       </ol>
-      <p className="text-xs text-muted">Per-step run counts arrive with runs (slice 4).</p>
+      <p className="text-xs text-muted">Distinct runs per step over the last 30 days.</p>
       <Link to={`/agents/${name}`} className="text-sm text-link hover:underline">
         Open in the builder
       </Link>

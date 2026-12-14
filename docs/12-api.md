@@ -22,10 +22,10 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET, PUT | `/agents/{name}/draft` | Read, save. Both return the definition and its validation: problems per step and field, and the typed references each step may use. A save stores the draft even when it has problems |
 | POST | `/agents/{name}/draft/from-version` | Replace the draft with a copy of a version |
 | GET | `/agents/{name}/draft/changes` | What publishing would do: changes against the latest version, proposed version, problems that block it |
-| POST | `/agents/{name}/draft/publish` | Publish (checks the gate from slice 5); body: version number, note → `201`, or `409 publish_refused` with one problem per reason in `details` |
+| POST | `/agents/{name}/draft/publish` | Publish; body: version number, note, `ungated` (required `true` when the agent has no gate). Refused with `gate_not_met` when the gate is not met → `201`, or `409 publish_refused` with one problem per reason in `details` |
 | GET | `/agents/{name}/versions/{v}` | One version |
 | POST | `/agents/{name}/versions/{v}/deprecate` | Deprecate |
-| GET | `/agents/{name}/graph?version=` | Compiled graph for drawing (nodes, edges, locked flags); arrives with the runtime (slice 4). The builder draws its canvas from the definition |
+| GET | `/agents/{name}/graph?version=` | Compiled graph for drawing (nodes, edges, locked flags). The builder draws its canvas from the definition |
 | POST | `/schemas/validate` | Check a sample against a JSON Schema: body `{json_schema, instance}` → `{schema_valid, valid, issues[{path, message}]}` (the Contract tab's live check) |
 
 ## Runs
@@ -34,9 +34,10 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 |---|---|---|
 | POST | `/runs` | Start a run: `{agent, version or "draft", input, mode: "playground", session_id?, memory_mode?}` → `202 {run_id}` |
 | GET | `/runs` · `/runs/{id}` | List with filters; one run with output, usage, items |
-| GET | `/runs/{id}/events` | SSE stream; `?after=seq` for paged reads |
-| POST | `/runs/{id}/cancel` | Cancel |
-| POST | `/sessions` · `DELETE /sessions/{id}` | Playground sessions |
+| GET | `/runs/{id}/events` | SSE with `Last-Event-ID` support and a final `done` event. Use `?after=seq` for up to 250 JSON events |
+| GET | `/runs/{id}/events/{event_id}/payload` | Full event data, including checksummed payloads stored outside Postgres |
+| POST | `/runs/{id}/cancel` | Request cancellation by the worker |
+| POST | `/sessions` · `DELETE /sessions/{id}` | Create with `{agent}` or end a playground session. Existing traces remain available |
 | POST | `/blobs` | Upload a file (multipart, field `file`) → `201` blob reference `{blob_id, sha256, mime, size}` for use in an input |
 
 ## Memory
@@ -59,7 +60,9 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET, POST | `/eval-sets/{id}/cases` | List, add (single or JSONL upload) |
 | PUT, DELETE | `/eval-cases/{id}` | New revision, archive |
 | POST | `/runs/{id}/to-eval-case` | Save a run (with corrected output) as a case |
-| POST | `/eval-runs` | Start: `{eval_set, version or "draft", memory_mode}` → `202` |
+| POST | `/eval-runs` | Start: `{eval_set, version or "draft", memory_mode, concurrency?}` → `202 {eval_run_id}` |
+| GET | `/eval-sets/{id}/eval-runs` | Eval runs on a set, newest first |
+| GET | `/agents/{name}/gate` | The draft's gate check: gating eval run, each metric against its minimum and the published baseline, `passed` |
 | GET | `/eval-runs/{id}` · `/eval-runs/compare?a=&b=` | Results, comparison |
 
 ## Applications and feedback

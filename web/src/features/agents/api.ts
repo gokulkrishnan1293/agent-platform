@@ -27,8 +27,8 @@ export const saveDraft = (name: string, definition: AgentDefinition) =>
 export const draftFromVersion = (name: string, version: string) =>
   apiPost<Draft>(`${agent(name)}/draft/from-version`, { version });
 export const getChanges = (name: string) => apiGet<PublishChanges>(`${agent(name)}/draft/changes`);
-export const publishDraft = (name: string, version: string, note: string) =>
-  apiPost<AgentVersion>(`${agent(name)}/draft/publish`, { version, note: note || null });
+export const publishDraft = (name: string, version: string, note: string, ungated = false) =>
+  apiPost<AgentVersion>(`${agent(name)}/draft/publish`, { version, note: note || null, ungated });
 
 export const getModels = () => apiGet<ModelList>('/models');
 export const checkSample = (jsonSchema: JsonSchema, instance: unknown) =>

@@ -141,7 +141,6 @@ draft ──save──► draft ──eval run passes gate──► publish ─�
   output loses a field, stops guaranteeing a required field, or changes a field's type.
 - Every model an agent step uses must be listed by the proxy at publish. With `LLM_MODE=fake` there is no list,
   so this check is skipped and the publish dialog says so.
-- Until evaluation exists (slice 5), publishing is not gated on an eval run.
 - Versions are never deleted while an application pins them or runs reference them; they can be **deprecated**.
 - Playground runs may use the draft or any version. Application runs use the pinned version only. Eval runs use a
   draft snapshot or a version.

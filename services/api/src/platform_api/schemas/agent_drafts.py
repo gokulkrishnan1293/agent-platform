@@ -56,8 +56,12 @@ class ChangesOut(BaseModel):
     blocking: list[ProblemOut]
     """What stops publishing at the proposed version; empty when it can go ahead."""
     model_check: str
+    gate: dict[str, Any]
+    """The draft's gate check (GET /agents/{name}/gate)."""
 
 
 class PublishIn(BaseModel):
     version: str
     note: str | None = None
+    ungated: bool = False
+    """Required when the agent has no eval gate: publishing ungated is confirmed, and recorded."""

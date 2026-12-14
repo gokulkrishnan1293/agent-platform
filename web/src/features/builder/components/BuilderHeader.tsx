@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import { Button, Pill } from '../../../ui';
+import { AgentMark, Button, Pill } from '../../../ui';
 import type { SaveState, VersionSummary } from '../../agents';
 
 type Props = {
@@ -11,25 +11,38 @@ type Props = {
   state: SaveState;
   errors: number;
   onPublish: () => void;
+  onRunEvals: () => void;
 };
 
 const SAVE_LABEL = { saved: 'Saved', unsaved: 'Unsaved…', saving: 'Saving…', failed: 'Save failed' } as const;
 
 /** Name, draft-or-version selector, save state and Publish. */
-export function BuilderHeader({ name, versions, viewing, onView, state, errors, onPublish }: Props) {
+export function BuilderHeader({
+  name,
+  versions,
+  viewing,
+  onView,
+  state,
+  errors,
+  onPublish,
+  onRunEvals,
+}: Props) {
   return (
     <header className="flex flex-wrap items-end gap-4">
-      <div>
+      <div className="min-w-0">
         <Link to="/agents" className="text-xs text-link hover:underline">
           ← Agents
         </Link>
-        <h1 className="font-serif text-4xl">{name}</h1>
+        <div className="mt-2 flex items-center gap-3">
+          <AgentMark name={name} />
+          <h1 className="font-serif text-4xl tracking-tight break-all sm:text-5xl">{name}</h1>
+        </div>
       </div>
       <select
         aria-label="Version"
         value={viewing ?? 'draft'}
         onChange={(e) => onView(e.target.value === 'draft' ? null : e.target.value)}
-        className="mb-1 rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs"
+        className="mb-1 rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs"
       >
         <option value="draft">draft</option>
         {versions.map((v) => (
@@ -39,7 +52,7 @@ export function BuilderHeader({ name, versions, viewing, onView, state, errors, 
           </option>
         ))}
       </select>
-      <div className="mb-1 ml-auto flex items-center gap-3">
+      <div className="mb-1 ml-auto flex flex-wrap items-center gap-3">
         {viewing ? (
           <Pill>Read-only: published version</Pill>
         ) : (
@@ -55,9 +68,7 @@ export function BuilderHeader({ name, versions, viewing, onView, state, errors, 
                 {errors} error{errors === 1 ? '' : 's'}
               </Pill>
             )}
-            <Button disabled title="Arrives in slice 5">
-              Run evals
-            </Button>
+            <Button onClick={onRunEvals}>Run evals</Button>
             <Button variant="primary" disabled={state !== 'saved'} onClick={onPublish}>
               Publish
             </Button>

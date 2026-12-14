@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Button, Field, INPUT_CLASS, Modal } from '../../../ui';
 import { getChanges, publishDraft } from '../../agents';
+import { type GateCheck, GateStatus } from '../../evals';
 import { ChangeSummary } from './ChangeSummary';
 
 /** What changed since the last version, what blocks publishing, and the version number to confirm. */
@@ -15,9 +16,10 @@ export function PublishDialog({ name, onClose }: { name: string; onClose: () => 
   });
   const [version, setVersion] = useState<string>();
   const [note, setNote] = useState('');
+  const [ungated, setUngated] = useState(false);
   const chosen = version ?? changes.data?.proposed_version ?? '';
   const publish = useMutation({
-    mutationFn: () => publishDraft(name, chosen, note),
+    mutationFn: () => publishDraft(name, chosen, note, ungated),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['agents'] });
       void client.invalidateQueries({ queryKey: ['tools'] });
@@ -25,7 +27,13 @@ export function PublishDialog({ name, onClose }: { name: string; onClose: () => 
       onClose();
     },
   });
-  const blocked = (changes.data?.blocking.length ?? 0) > 0 && chosen === changes.data?.proposed_version;
+  const gate = changes.data?.gate as GateCheck | undefined;
+  const unconfirmed = gate !== undefined && !gate.configured && !ungated;
+  const gateBlocks = gate?.configured === true && !gate.passed;
+  const blocked =
+    unconfirmed ||
+    gateBlocks ||
+    ((changes.data?.blocking.length ?? 0) > 0 && chosen === changes.data?.proposed_version);
   const footer = (
     <>
       <Button onClick={onClose}>Cancel</Button>
@@ -45,7 +53,13 @@ export function PublishDialog({ name, onClose }: { name: string; onClose: () => 
       {changes.data && (
         <div className="flex flex-col gap-4">
           <ChangeSummary changes={changes.data} />
-          <p className="text-xs text-muted">Eval gate: not checked until evaluation arrives (slice 5).</p>
+          {gate && <GateStatus gate={gate} />}
+          {gate && !gate.configured && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={ungated} onChange={(e) => setUngated(e.target.checked)} />
+              Publish without an eval gate (recorded on the version)
+            </label>
+          )}
           <div className="grid grid-cols-[8rem_1fr] gap-3">
             <Field
               label="Version"

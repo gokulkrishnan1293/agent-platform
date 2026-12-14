@@ -1,31 +1,51 @@
-"""Worker entry point: `python -m platform_worker`.
+"""Sequential run claims per worker, parallel items within a run."""
 
-Registers every tool and syncs the registry to `tools`, then idles until stopped; job claiming is slice 4
-(decision 0010).
-"""
-
+import asyncio
 import logging
 import signal
-import threading
+
+import httpx
 
 import platform_tools
-from platform_db import check_database, get_engine
+from platform_core.config import get_settings
+from platform_core.models import OktaTokenSource
+from platform_core.storage import LocalObjectStore
+from platform_db import get_engine
+from platform_db.checkpoints import checkpoints
 from platform_db.repositories.tools import sync_at_startup
+from platform_worker.process import process_one
+from platform_worker.scoring import process_score
 
 log = logging.getLogger("platform_worker")
 
 
+async def serve():
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    engine, settings = get_engine(), get_settings()
+    sync_at_startup(engine, [tool.definition() for tool in platform_tools.load().all()], log)
+    store = LocalObjectStore(settings.blob_dir)
+    with httpx.Client(timeout=10) as client:
+        tokens = OktaTokenSource(settings, client)
+        while not stop.is_set():
+            try:
+                async with checkpoints(engine) as saver:
+                    log.info("Ready for run and eval jobs")
+                    while not stop.is_set():
+                        ran = await process_one(engine, saver, settings, tokens, store)
+                        scored = await process_score(engine, settings, tokens, store)
+                        if not ran and not scored:
+                            await asyncio.sleep(0.5)
+            except Exception:
+                log.exception("Worker connection failed")
+                await asyncio.sleep(2)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    stop = threading.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
-    health = check_database(get_engine())
-    log.info("started; database ok=%s migration=%s", health.ok, health.migration)
-    sync_at_startup(get_engine(), [tool.definition() for tool in platform_tools.load().all()], log)
-    while not stop.wait(timeout=5):
-        pass
-    log.info("stopped")
+    asyncio.run(serve())
 
 
 if __name__ == "__main__":

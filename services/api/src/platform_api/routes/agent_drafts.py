@@ -62,7 +62,9 @@ def read_changes(name: str, db: Db, models: Models) -> ChangesOut:
 def publish_draft(name: str, body: PublishIn, db: Db, models: Models, user: User) -> AgentVersionOut:
     agent = find_agent(db, name)
     try:
-        version = publish(db, models, agent, find_draft(db, agent), body.version, body.note, user)
+        version = publish(
+            db, models, agent, find_draft(db, agent), body.version, body.note, user, body.ungated
+        )
     except PublishRefused as refused:
         details = [p.__dict__ for p in refused.problems]
         raise ApiError(

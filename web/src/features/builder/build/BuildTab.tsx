@@ -26,14 +26,18 @@ export function BuildTab({ definition, validation, readOnly, onChange }: Props) 
     setSelected(id);
   };
   return (
-    <div className="grid grid-cols-[13rem_1fr_22rem] gap-5">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_20rem] xl:grid-cols-[13rem_minmax(0,1fr)_22rem]">
       <Palette
         disabled={readOnly}
         onAddAgentStep={() => add((d) => addAgentStep(d))}
         onAddTool={(name, version) => add((d) => addToolStep(d, name, version))}
       />
-      <section className="flex min-w-0 flex-col gap-2">
-        <div className="flex justify-end">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+        <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2">
+          <span className="text-sm font-medium text-muted">
+            {json ? 'Definition' : 'Workflow'} · {definition.steps.length}{' '}
+            {definition.steps.length === 1 ? 'step' : 'steps'}
+          </span>
           <Button onClick={() => setJson((v) => !v)} aria-pressed={json}>
             {json ? 'Canvas' : 'JSON'}
           </Button>

@@ -1,3 +1,4 @@
+import { Cpu, Wrench } from 'lucide-react';
 import { Handle, type Node, type NodeProps, Position } from '@xyflow/react';
 
 import type { StepNodeData } from './nodeData';
@@ -8,21 +9,29 @@ const KIND = {
 } as const;
 
 /** A tool step (grey) or agent step (green); `for_each` steps draw stacked; problems turn it red. */
-export function StepNode({ data }: NodeProps<Node<StepNodeData, 'step'>>) {
+export function StepNode({ data, sourcePosition, targetPosition }: NodeProps<Node<StepNodeData, 'step'>>) {
   const kind = KIND[data.kind];
+  const Icon = data.kind === 'agent' ? Cpu : Wrench;
   const border = data.errors.length > 0 ? 'border-event-error' : kind.border;
-  const ring = data.selected ? 'ring-2 ring-accent ring-offset-2' : '';
+  const ring = data.selected ? 'ring-4 ring-accent/20' : '';
   const stack = data.forEach
     ? 'shadow-[4px_4px_0_-1px_var(--color-surface),4px_4px_0_0_var(--color-line)]'
-    : '';
+    : 'shadow-sm';
   return (
     <div
-      className={`flex h-[112px] w-[232px] flex-col gap-1 rounded-lg border-2 bg-surface px-3 py-2 ${border} ${ring} ${stack}`}
+      className={`flex h-[112px] w-[232px] flex-col gap-1 rounded-2xl border bg-surface px-4 py-3 ${border} ${ring} ${stack}`}
       title={data.errors.join('\n') || undefined}
     >
-      <Handle type="target" position={Position.Left} className="bg-line!" />
-      <div className="flex items-center justify-between text-[10px] tracking-wide text-muted uppercase">
-        <span>{kind.label}</span>
+      <Handle
+        type="target"
+        position={targetPosition ?? Position.Left}
+        className="size-2.5! border-2! border-accent! bg-surface!"
+      />
+      <div className="flex items-center justify-between text-[11px] font-medium tracking-wide text-muted uppercase">
+        <span className={`inline-flex items-center gap-1.5 ${data.kind === 'agent' ? 'text-accent' : ''}`}>
+          <Icon size={15} aria-hidden />
+          {kind.label}
+        </span>
         {data.errors.length > 0 && (
           <span className="text-danger">
             {data.errors.length} error{data.errors.length > 1 ? 's' : ''}
@@ -32,7 +41,7 @@ export function StepNode({ data }: NodeProps<Node<StepNodeData, 'step'>>) {
           <span className="text-warn">{data.warnings} warning</span>
         )}
       </div>
-      <span className="truncate font-mono text-sm font-medium">{data.stepId}</span>
+      <span className="truncate text-base font-semibold tracking-tight">{data.stepId}</span>
       <span className="truncate font-mono text-xs text-muted">{data.subtitle}</span>
       <div className="flex gap-1 overflow-hidden">
         {data.forEach && (
@@ -44,7 +53,11 @@ export function StepNode({ data }: NodeProps<Node<StepNodeData, 'step'>>) {
           </span>
         ))}
       </div>
-      <Handle type="source" position={Position.Right} className="bg-line!" />
+      <Handle
+        type="source"
+        position={sourcePosition ?? Position.Right}
+        className="size-2.5! border-2! border-accent! bg-surface!"
+      />
     </div>
   );
 }

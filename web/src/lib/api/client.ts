@@ -53,3 +53,5 @@ export function apiUpload<T>(path: string, file: File): Promise<T> {
   form.append('file', file);
   return request<T>('POST', path, { body: form });
 }
+
+export const apiDelete = (path: string) => request<unknown>('DELETE', path, {});

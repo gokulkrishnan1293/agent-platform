@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const INPUT_CLASS =
-  'w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm disabled:bg-soft disabled:text-muted';
+  'w-full min-w-0 rounded-lg border border-line bg-card px-3 py-2 focus:bg-surface text-sm disabled:bg-soft disabled:text-muted';
 
 type Props = { label: string; htmlFor: string; hint?: ReactNode; error?: string; children: ReactNode };
 

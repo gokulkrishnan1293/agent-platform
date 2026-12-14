@@ -7,5 +7,5 @@ export function useTools() {
 }
 
 export function useTool(name: string) {
-  return useQuery({ queryKey: ['tools', name], queryFn: () => getTool(name) });
+  return useQuery({ queryKey: ['tools', name], queryFn: () => getTool(name), enabled: !!name });
 }

@@ -1,3 +1,4 @@
+export { AgentMark } from './AgentMark';
 export { Button } from './Button';
 export { CodeBlock } from './CodeBlock';
 export { Drawer } from './Drawer';

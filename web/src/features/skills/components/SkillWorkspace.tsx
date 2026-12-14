@@ -11,7 +11,7 @@ export function SkillWorkspace({ name }: { name: string }) {
   const published = versions.data.find((v) => v.status === 'published');
   return (
     <div className="flex flex-col gap-6">
-      <h3 className="font-mono text-lg">{name}</h3>
+      <h3 className="font-mono text-lg break-all">{name}</h3>
       <SkillEditor
         key={`${name}-${draft?.version ?? 'none'}`}
         name={name}

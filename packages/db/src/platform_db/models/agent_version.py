@@ -29,5 +29,5 @@ class AgentVersion(Base):
     """What changed, written at publish."""
     published_by: Mapped[UserRef]
     published_at: Mapped[CreatedAt]
-    gate_eval_run_id: Mapped[str | None] = mapped_column(Text)
-    """Foreign key to eval_runs added in 0003_evals."""
+    gate_eval_run_id: Mapped[str | None] = mapped_column(Text, ForeignKey("eval_runs.id", use_alter=True))
+    """The eval run that passed the gate; null when published ungated."""

@@ -26,5 +26,5 @@ test('opens Agent Studio on the agents list', async () => {
 test('switches to Application Studio for runs', async () => {
   renderAt('/runs');
   expect(await screen.findByRole('heading', { name: 'Application Studio' })).toBeInTheDocument();
-  expect(screen.getByText(/slice 4/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Run history' })).toBeInTheDocument();
 });

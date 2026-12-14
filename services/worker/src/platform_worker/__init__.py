@@ -1,1 +1,6 @@
-"""platform_worker: claims jobs from Postgres and runs them. The job loop arrives in slice 4."""
+"""Claim and execute queued runs, and score finished eval cases."""
+
+from platform_worker.process import process_one
+from platform_worker.scoring import process_score
+
+__all__ = ["process_one", "process_score"]

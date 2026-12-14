@@ -1,15 +1,19 @@
 import type { AgentDefinition } from '../../../lib/contracts';
+import { useLatestScore } from '../../evals';
+import { useAgent } from '../hooks/useAgents';
 import { stepTools } from '../definitionFacts';
 
-/** Tiles and the tools the agent may call. Scores, counts and cost arrive with runs and evals. */
+/** Recent run metrics and the tools the agent may call. */
 export function OverviewTab({ definition }: { definition: AgentDefinition }) {
+  const stats = useAgent(definition.name).data?.activity;
+  const score = useLatestScore(definition.name);
   const tiles = [
-    ['Eval score', 'No eval yet'],
-    ['Items · 30d', '—'],
-    ['Runs · 30d', '—'],
-    ['Tokens · 30d', '—'],
-    ['Cost · 30d', '—'],
-    ['p50 duration', '—'],
+    ['Eval score', score != null ? score.toFixed(2) : 'No eval yet'],
+    ['Items · 30d', String(stats?.items ?? 0)],
+    ['Runs · 30d', String(stats?.runs ?? 0)],
+    ['Tokens · 30d', String(stats?.tokens ?? 0)],
+    ['Cost · 30d', stats?.cost != null ? '$' + stats.cost.toFixed(4) : '—'],
+    ['p50 duration', stats?.p50_ms != null ? Math.round(stats.p50_ms) + ' ms' : '—'],
   ];
   const tools = stepTools(definition);
   return (

@@ -27,8 +27,8 @@ export function StepInspector({ step, definition, validation, onChange, onRename
   const index = definition.steps.findIndex((s) => s.id === step.id);
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-2">
-        <h3 className="font-mono text-base">{step.id}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-mono text-base break-all">{step.id}</h3>
         <span className="text-xs text-muted">{step.type} step</span>
         <div className="ml-auto flex gap-1">
           <Button aria-label="Move earlier" disabled={index <= 0} onClick={() => onMove(-1)}>

@@ -1,8 +1,9 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 
 import { AgentsPage } from '../features/agents';
-import { BuilderPage } from '../features/builder';
-import { ComingInSlice, StudioPage } from '../features/studio';
+import { BuilderRoute } from './BuilderRoute';
+import { StudioPage } from '../features/studio';
+import { ApplicationActivity, Inspector, RunsPage } from '../features/runs';
 import { ToolsPage } from '../features/tools';
 import { Shell } from './shell/Shell';
 
@@ -20,7 +21,11 @@ export const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { index: true, element: <Navigate to="/agents" replace /> },
-      { path: 'agents/:name', element: <BuilderPage /> },
+      { path: 'runs/:id', element: <Inspector /> },
+      {
+        path: 'agents/:name',
+        element: <BuilderRoute />,
+      },
       {
         element: <StudioPage title="Agent Studio" segments={agentStudio} />,
         children: [
@@ -31,8 +36,8 @@ export const routes: RouteObject[] = [
       {
         element: <StudioPage title="Application Studio" segments={applicationStudio} />,
         children: [
-          { path: 'applications', element: <ComingInSlice area="Applications" slice={7} /> },
-          { path: 'runs', element: <ComingInSlice area="Runs" slice={4} /> },
+          { path: 'applications', element: <ApplicationActivity /> },
+          { path: 'runs', element: <RunsPage /> },
         ],
       },
     ],

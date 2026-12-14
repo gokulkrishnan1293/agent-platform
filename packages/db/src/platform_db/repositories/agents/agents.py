@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from platform_core.ids import IdPrefix, new_id
 from platform_db.models import Agent, AgentDraft, AgentVersion
+from platform_db.repositories.agents.activity import activity
 from platform_db.repositories.semver import semver_key
 
 
@@ -24,6 +25,7 @@ class AgentSummary:
     draft_updated_at: datetime | None
     draft_errors: int
     steps: int
+    activity: dict
 
 
 def create_agent(db: Session, name: str, description: str, user: str) -> Agent:
@@ -42,12 +44,14 @@ def list_agents(db: Session) -> list[AgentSummary]:
     for agent_id, version in db.execute(select(AgentVersion.agent_id, AgentVersion.version)):
         versions.setdefault(agent_id, []).append(version)
     drafts = {d.agent_id: d for d in db.scalars(select(AgentDraft))}
+    totals = activity(db)
     summaries = []
     for agent in db.scalars(select(Agent).where(Agent.archived_at.is_(None)).order_by(Agent.name)):
         mine, draft = versions.get(agent.id, []), drafts.get(agent.id)
         summaries.append(
             AgentSummary(
                 name=agent.name,
+                activity=totals.get(agent.id, {}),
                 description=agent.description,
                 owner=agent.owner,
                 created_at=agent.created_at,

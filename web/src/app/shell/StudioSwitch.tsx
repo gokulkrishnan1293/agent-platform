@@ -9,7 +9,7 @@ const STUDIOS = [
 export function StudioSwitch() {
   const { pathname } = useLocation();
   return (
-    <nav aria-label="Studio" className="inline-flex rounded-full bg-soft p-0.5">
+    <nav aria-label="Studio" className="inline-flex gap-1 rounded-xl bg-soft p-1">
       {STUDIOS.map((studio) => {
         const active = studio.paths.some((path) => pathname.startsWith(path));
         return (
@@ -17,7 +17,7 @@ export function StudioSwitch() {
             key={studio.to}
             to={studio.to}
             aria-current={active ? 'page' : undefined}
-            className={`rounded-full px-3.5 py-1 text-sm ${active ? 'bg-surface font-medium shadow-sm' : 'text-muted'}`}
+            className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${active ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             {studio.label}
           </Link>

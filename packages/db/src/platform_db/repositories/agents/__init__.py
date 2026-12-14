@@ -1,5 +1,6 @@
 """The agents aggregate: agents, their one draft, published versions and what those use."""
 
+from platform_db.repositories.agents.activity import step_counts
 from platform_db.repositories.agents.agents import AgentSummary, create_agent, get_agent, list_agents
 from platform_db.repositories.agents.catalog import DbDraftCatalog
 from platform_db.repositories.agents.drafts import get_draft, save_draft
@@ -24,4 +25,5 @@ __all__ = [
     "list_agents",
     "publish_version",
     "save_draft",
+    "step_counts",
 ]

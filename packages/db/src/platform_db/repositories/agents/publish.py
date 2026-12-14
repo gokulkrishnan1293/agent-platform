@@ -9,8 +9,9 @@ from platform_db.models import Agent, AgentVersion, AgentVersionSkill, AgentVers
 
 
 def publish_version(
-    db: Session, agent: Agent, plan: PublishPlan, note: str | None, user: str
+    db: Session, agent: Agent, plan: PublishPlan, note: str | None, user: str, gate_eval_run_id: str | None
 ) -> AgentVersion:
+    """`gate_eval_run_id` is the eval run that met the gate; None records an ungated publish."""
     version = AgentVersion(
         id=new_id(IdPrefix.AGENT_VERSION),
         agent_id=agent.id,
@@ -19,6 +20,7 @@ def publish_version(
         definition_hash=plan.definition_hash,
         note=note,
         published_by=user,
+        gate_eval_run_id=gate_eval_run_id,
     )
     db.add(version)
     db.flush()

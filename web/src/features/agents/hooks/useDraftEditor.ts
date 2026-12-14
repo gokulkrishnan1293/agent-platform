@@ -29,6 +29,7 @@ export function useDraftEditor(name: string) {
       if (stateRef.current === 'saving') mark('saved');
       client.setQueryData(['agents', name, 'draft'], saved);
       void client.invalidateQueries({ queryKey: ['agents'], exact: true });
+      void client.invalidateQueries({ queryKey: ['agents', name, 'gate'] });
     },
     onError: () => mark('failed'),
   });

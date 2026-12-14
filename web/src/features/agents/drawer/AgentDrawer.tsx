@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { Button, Drawer, type Tab, Tabs } from '../../../ui';
+import { AgentMark, Drawer, type Tab, Tabs } from '../../../ui';
+import { LatestEval } from '../../evals';
 import { ComingInSlice } from '../../studio';
 import { getDraft } from '../api';
 import { useAgent, useAgentVersion } from '../hooks/useAgents';
@@ -25,7 +26,6 @@ const TABS: Tab<TabId>[] = [
 const LATER: Partial<Record<TabId, [string, number]>> = {
   memory: ['Memory', 6],
   review: ['Review', 6],
-  evals: ['Evals', 5],
   call: ['Call it', 7],
 };
 
@@ -40,22 +40,31 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
   const later = LATER[tab];
   const title = (
     <>
-      <h2 className="font-serif text-3xl">{name}</h2>
-      <p className="font-mono text-xs text-muted">{`${name}@${latest ?? 'draft'}`}</p>
+      <div className="flex items-center gap-3">
+        <AgentMark name={name} small />
+        <h2 className="font-serif text-3xl break-all">{name}</h2>
+      </div>
+      <p className="mt-2 font-mono text-xs break-all text-muted">{`${name}@${latest ?? 'draft'}`}</p>
       {agent.data?.description && <p className="mt-1 text-sm text-ink-2">{agent.data.description}</p>}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <Link
           to={`/agents/${name}`}
           className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white"
         >
           Open builder
         </Link>
-        <Button disabled title="Arrives in slice 4">
+        <Link
+          className="rounded-lg border border-line px-3 py-1.5 text-sm"
+          to={'/agents/' + name + '?tab=playground' + (latest ? '&version=' + latest : '')}
+        >
           Playground
-        </Button>
-        <Button disabled title="Arrives in slice 5">
+        </Link>
+        <Link
+          className="rounded-lg border border-line px-3 py-1.5 text-sm"
+          to={'/agents/' + name + '?tab=evals'}
+        >
           Run evals
-        </Button>
+        </Link>
       </div>
     </>
   );
@@ -67,6 +76,7 @@ export function AgentDrawer({ name, onClose }: { name: string; onClose: () => vo
         {tab === 'overview' && definition && <OverviewTab definition={definition} />}
         {tab === 'steps' && definition && <StepsList definition={definition} name={name} />}
         {tab === 'contract' && definition && <ContractView definition={definition} />}
+        {tab === 'evals' && <LatestEval agent={name} />}
         {tab === 'versions' && <VersionList name={name} versions={agent.data?.published ?? []} />}
         {later && <ComingInSlice area={later[0]} slice={later[1]} />}
       </div>

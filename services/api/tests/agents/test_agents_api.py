@@ -51,8 +51,11 @@ def test_build_validate_and_publish(client: TestClient) -> None:
     preview = client.get("/agents/reader/draft/changes").json()
     assert preview["proposed_version"] == "0.1.0" and preview["blocking"] == []
 
-    published = client.post("/agents/reader/draft/publish", json={"version": "0.1.0", "note": "first"})
-    assert published.status_code == 201
+    ungated = client.post("/agents/reader/draft/publish", json={"version": "0.1.0"}).json()
+    assert ungated["error"]["details"][0]["code"] == "ungated"
+    body = {"version": "0.1.0", "note": "first", "ungated": True}
+    published = client.post("/agents/reader/draft/publish", json=body)
+    assert published.status_code == 201 and published.json()["gate_eval_run_id"] is None
     assert published.json()["definition"]["steps"][0]["tool"]["version"] == "1.0.0"
     catalog = {row["name"]: row for row in client.get("/tools").json()}
     assert catalog["split_document"]["agents_using"] == 1
@@ -61,7 +64,7 @@ def test_build_validate_and_publish(client: TestClient) -> None:
 
     agent = client.get("/agents/reader").json()
     assert agent["latest_version"] == "0.1.0" and agent["published"][0]["note"] == "first"
-    again = client.post("/agents/reader/draft/publish", json={"version": "0.1.0"}).json()
+    again = client.post("/agents/reader/draft/publish", json={"version": "0.1.0", "ungated": True}).json()
     assert again["error"]["details"][0]["code"] == "bad_version"
     assert client.get("/agents/reader/draft/changes").json()["proposed_version"] == "0.2.0"
 
@@ -71,7 +74,7 @@ def test_draft_from_version_and_deprecate(client: TestClient) -> None:
     definition = _definition("$item")
     definition["steps"] = definition["steps"][:1]
     client.put("/agents/splitter/draft", json={"definition": definition})
-    client.post("/agents/splitter/draft/publish", json={"version": "1.0.0"})
+    client.post("/agents/splitter/draft/publish", json={"version": "1.0.0", "ungated": True})
     client.put("/agents/splitter/draft", json={"definition": definition | {"steps": []}})
     restored = client.post("/agents/splitter/draft/from-version", json={"version": "1.0.0"}).json()
     assert restored["definition"]["version"] == "draft" and len(restored["definition"]["steps"]) == 1

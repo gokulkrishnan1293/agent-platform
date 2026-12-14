@@ -67,10 +67,10 @@ LangGraph's checkpoint tables are created by `langgraph-checkpoint-postgres` in 
 
 | Table | Key columns |
 |---|---|
-| `eval_sets` | `id`, `agent_id`, `name`, `description`, `scoring`, `created_at` |
-| `eval_cases` | `id`, `eval_set_id`, `revision`, `input`, `expected`, `tags[]`, `source`, `source_ref`, `created_by`, `created_at`, `archived_at` |
-| `eval_runs` | `id`, `eval_set_id`, `agent_id`, `agent_version_id`, `definition_hash`, `memory_mode`, `memory_snapshot`, `status`, `summary`, `created_by`, `started_at`, `ended_at` |
-| `eval_results` | `eval_run_id`, `eval_case_id`, `case_revision`, `run_id`, `score`, `metrics`, `diff`, `passed` |
+| `eval_sets` | `id`, `agent_id`, `name` (unique per agent), `description`, `scoring`, `created_by`, `created_at` |
+| `eval_cases` | `id`, `revision` (PK together), `eval_set_id`, `input`, `expected`, `tags[]`, `source`, `source_ref`, `created_by`, `created_at`, `archived_at` |
+| `eval_runs` | `id`, `eval_set_id`, `agent_id`, `agent_version_id`, `definition_hash`, `memory_mode`, `memory_snapshot`, `skills`, `concurrency`, `status`, `summary`, `created_by`, `created_at`, `ended_at` |
+| `eval_results` | `eval_run_id`, `eval_case_id`, `case_revision`, `run_id`, `released_at`, `score`, `metrics`, `diff`, `passed`, `scored_at` |
 
 ## Users
 

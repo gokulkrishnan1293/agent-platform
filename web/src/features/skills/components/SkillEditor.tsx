@@ -17,7 +17,7 @@ export function SkillEditor({ name, draft, basis }: Props) {
   const label = draft ? `Draft v${draft.version}` : 'New draft';
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-muted">{label}</span>
         <div className="ml-auto flex gap-1">
           <Button onClick={() => setPreview(false)} aria-pressed={!preview}>
@@ -46,7 +46,7 @@ export function SkillEditor({ name, draft, basis }: Props) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           disabled={!body.trim() || !dirty || save.isPending}
           onClick={() => save.mutate({ body, note })}

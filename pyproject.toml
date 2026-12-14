@@ -58,6 +58,7 @@ module = ["jsonschema", "jsonschema.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["packages", "services", "scripts/tests"]
 addopts = "--import-mode=importlib"
 markers = ["db: needs the Postgres from `make db-up` with migrations applied"]

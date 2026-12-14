@@ -1,26 +1,17 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
-import { type Tab, Tabs } from '../../../ui';
+import { Tabs } from '../../../ui';
 import { stepSkills, useAgent, useAgentVersion, useDraftEditor, VersionList } from '../../agents';
+import { Playground } from '../../playground';
 import { SkillsPanel } from '../../skills';
+import { EvalsTab } from '../../evals';
 import { ComingInSlice } from '../../studio';
 import { BuildTab } from '../build/BuildTab';
 import { ContractTab } from '../contract/ContractTab';
 import { BuilderHeader } from './BuilderHeader';
+import { LATER, TABS, type TabId } from './builderTabs';
 import { PublishDialog } from './PublishDialog';
-
-type TabId = 'build' | 'skill' | 'contract' | 'playground' | 'memory' | 'evals' | 'versions';
-const TABS: Tab<TabId>[] = [
-  { id: 'build', label: 'Build' },
-  { id: 'skill', label: 'Skill' },
-  { id: 'contract', label: 'Contract' },
-  { id: 'playground', label: 'Playground' },
-  { id: 'memory', label: 'Memory' },
-  { id: 'evals', label: 'Evals' },
-  { id: 'versions', label: 'Versions' },
-];
-const LATER: Partial<Record<TabId, number>> = { playground: 4, memory: 6, evals: 5 };
 
 /** The agent page: the draft (editable, autosaved) or a published version (read-only). */
 export function BuilderPage() {
@@ -42,7 +33,7 @@ export function BuilderPage() {
   const failed = agent.error ?? editor.draft.error;
 
   return (
-    <div className="mx-auto flex max-w-[96rem] flex-col gap-5 px-7 py-6">
+    <div className="mx-auto flex max-w-[96rem] flex-col gap-5 px-4 py-6 md:px-8">
       <BuilderHeader
         name={name}
         versions={agent.data?.published ?? []}
@@ -51,6 +42,7 @@ export function BuilderPage() {
         state={editor.state}
         errors={errors}
         onPublish={() => setPublishing(true)}
+        onRunEvals={() => go({ tab: 'evals' })}
       />
       <Tabs tabs={TABS} value={tab} onChange={(id) => go({ tab: id })} label="Agent builder" />
       {failed && <p className="text-sm text-danger">{failed.message}</p>}
@@ -71,6 +63,17 @@ export function BuilderPage() {
             problems={validation?.problems ?? []}
             readOnly={!!viewing}
             onChange={editor.update}
+          />
+        )}
+        {tab === 'playground' && definition && (
+          <Playground definition={definition} ready={!!viewing || (editor.state === 'saved' && !errors)} />
+        )}
+        {tab === 'evals' && definition && (
+          <EvalsTab
+            agent={name}
+            definition={definition}
+            versions={(agent.data?.published ?? []).map((v) => v.version)}
+            onChange={viewing ? undefined : editor.update}
           />
         )}
         {tab === 'versions' && (

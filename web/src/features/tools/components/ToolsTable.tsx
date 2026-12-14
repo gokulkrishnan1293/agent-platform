@@ -7,7 +7,7 @@ const HEAD = ['Tool', 'Versions', 'Tags', 'Agents', 'Calls 7d', 'p50', 'Errors',
 export function ToolsTable({ tools, onOpen }: { tools: CatalogItem[]; onOpen: (name: string) => void }) {
   return (
     <table className="w-full text-left text-sm">
-      <thead className="border-b border-line text-xs tracking-wide text-muted uppercase">
+      <thead className="border-b border-line bg-soft text-xs whitespace-nowrap text-muted">
         <tr>
           {HEAD.map((label) => (
             <th key={label} scope="col" className="px-3 py-2 font-medium">
@@ -21,10 +21,10 @@ export function ToolsTable({ tools, onOpen }: { tools: CatalogItem[]; onOpen: (n
           <tr
             key={tool.name}
             onClick={() => onOpen(tool.name)}
-            className="cursor-pointer border-b border-line-2 align-top hover:bg-soft"
+            className="cursor-pointer border-b border-line-2 align-top last:border-0 hover:bg-soft"
           >
             <td className="max-w-md px-3 py-3">
-              <button type="button" className="font-mono text-sm text-link hover:underline">
+              <button type="button" className="font-mono text-sm text-accent-ink hover:underline">
                 {tool.name}
               </button>
               <p className="mt-1 line-clamp-2 text-xs text-muted">{tool.description}</p>

@@ -10,6 +10,7 @@ export type AgentSummary = {
   draft_updated_at: string | null;
   draft_errors: number;
   steps: number;
+  activity?: { runs?: number; tokens?: number; cost?: number; items?: number; p50_ms?: number };
 };
 
 export type VersionSummary = {
@@ -21,7 +22,10 @@ export type VersionSummary = {
   published_at: string;
 };
 
-export type AgentDetail = AgentSummary & { published: VersionSummary[] };
+export type AgentDetail = AgentSummary & {
+  step_counts?: Record<string, number>;
+  published: VersionSummary[];
+};
 export type AgentVersion = VersionSummary & { definition: AgentDefinition };
 
 export type Problem = {
@@ -59,6 +63,8 @@ export type PublishChanges = {
   model: string | null;
   blocking: Problem[];
   model_check: string;
+  /** The draft's gate check; see features/evals GateCheck. */
+  gate: { configured: boolean; passed: boolean; reason: string; rows: unknown[] };
 };
 
 export type ModelList = { available: boolean; models: string[]; reason: string | null };

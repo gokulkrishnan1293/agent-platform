@@ -24,7 +24,10 @@ export function Inspector({ definition, validation, selected, readOnly, onChange
     onSelect(id);
   };
   return (
-    <aside aria-label="Inspector" className="flex flex-col gap-4">
+    <aside
+      aria-label="Inspector"
+      className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
         {locked && (
           <div className="flex flex-col gap-2">

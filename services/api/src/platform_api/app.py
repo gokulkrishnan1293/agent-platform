@@ -9,9 +9,15 @@ from platform_api.routes import (
     agent_versions,
     agents,
     blobs,
+    eval_cases,
+    eval_runs,
+    eval_sets,
+    events,
     health,
     models,
+    runs,
     schema_checks,
+    sessions,
     skills,
     tools,
 )
@@ -28,6 +34,22 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     add_error_handlers(app)
-    for module in (health, tools, blobs, models, skills, agents, agent_drafts, agent_versions, schema_checks):
+    for module in (
+        health,
+        tools,
+        blobs,
+        runs,
+        sessions,
+        events,
+        models,
+        skills,
+        agents,
+        agent_drafts,
+        agent_versions,
+        schema_checks,
+        eval_sets,
+        eval_cases,
+        eval_runs,
+    ):
         app.include_router(module.router)
     return app
