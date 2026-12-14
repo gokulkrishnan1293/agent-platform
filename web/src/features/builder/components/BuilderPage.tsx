@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
-import { Tabs } from '../../../ui';
+import { ObjectPage, Tabs } from '../../../ui';
 import { stepSkills, useAgent, useAgentVersion, useDraftEditor, VersionList } from '../../agents';
 import { Playground } from '../../playground';
 import { SkillsPanel } from '../../skills';
@@ -32,21 +32,25 @@ export function BuilderPage() {
   const errors = (validation?.problems ?? []).filter((p) => p.severity === 'error').length;
   const failed = agent.error ?? editor.draft.error;
 
+  const header = (
+    <BuilderHeader
+      name={name}
+      agent={agent.data}
+      viewing={viewing}
+      onView={(v) => go({ version: v })}
+      state={editor.state}
+      errors={errors}
+      onPublish={() => setPublishing(true)}
+      onRunEvals={() => go({ tab: 'evals' })}
+    />
+  );
+  const tabs = (
+    <Tabs tabs={TABS} value={tab} onChange={(id) => go({ tab: id })} label="Agent" variant="line" />
+  );
   return (
-    <div className="mx-auto flex max-w-[96rem] flex-col gap-5 px-4 py-6 md:px-8">
-      <BuilderHeader
-        name={name}
-        versions={agent.data?.published ?? []}
-        viewing={viewing}
-        onView={(v) => go({ version: v })}
-        state={editor.state}
-        errors={errors}
-        onPublish={() => setPublishing(true)}
-        onRunEvals={() => go({ tab: 'evals' })}
-      />
-      <Tabs tabs={TABS} value={tab} onChange={(id) => go({ tab: id })} label="Agent builder" />
-      {failed && <p className="text-sm text-danger">{failed.message}</p>}
-      <div role="tabpanel">
+    <ObjectPage header={header} tabs={tabs} fill={tab === 'build'}>
+      {failed && <p className="p-4 text-sm text-danger">{failed.message}</p>}
+      <div role="tabpanel" className={tab === 'build' ? 'flex min-h-0 flex-1 flex-col' : ''}>
         {definition && tab === 'build' && (
           <BuildTab
             key={viewing ?? 'draft'}
@@ -95,6 +99,6 @@ export function BuilderPage() {
         )}
       </div>
       {publishing && <PublishDialog name={name} onClose={() => setPublishing(false)} />}
-    </div>
+    </ObjectPage>
   );
 }

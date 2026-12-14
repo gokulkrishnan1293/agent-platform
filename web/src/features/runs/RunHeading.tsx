@@ -1,40 +1,52 @@
-import { Link } from 'react-router-dom';
-
-import { AgentMark } from '../../ui';
-import { runPath, type Run } from './api';
+import { formatAgo } from '../../lib/format';
+import { AgentMark, ObjectHeader } from '../../ui';
+import { runPath, type Run, type TraceEvent } from './api';
+import { SaveRunAsCase } from './inspector/SaveRunAsCase';
+import { RunMetrics } from './RunMetrics';
 import { Cancel, RunStatus } from './RunStatus';
 
-/** Back link (to the workflow run, for a child run), what ran, its version, status and cancel. */
-export function RunHeading({ run }: { run: Run }) {
+/** The inspector's header: breadcrumb (through the workflow run, for a child run), what ran with its version,
+ *  status, mode, case key and age, its actions, and the totals as small boxes. */
+export function RunHeading({ run, events }: { run: Run; events: TraceEvent[] }) {
   const workflow = !run.agent && !run.tool;
-  const name = run.agent ?? run.tool?.name ?? `workflow ${run.case_key ?? ''}`;
+  const name = run.agent ?? run.tool?.name ?? 'Workflow';
   const version = run.agent_version ?? run.tool?.version ?? run.application_version;
+  const item = run.item_index != null ? ` [${run.item_index}]` : '';
+  const crumbs = [{ to: '/runs', label: 'Runs' }];
+  if (run.parent_run_id)
+    crumbs.push({
+      to: runPath(run.parent_run_id),
+      label: `Workflow run · step ${run.parent_step_id}${item}`,
+    });
   return (
-    <>
-      <nav aria-label="Breadcrumb" className="flex gap-2 text-sm">
-        <Link className="text-accent" to="/runs">
-          ← Run history
-        </Link>
-        {run.parent_run_id && (
-          <>
-            <span className="text-muted">/</span>
-            <Link className="text-accent" to={runPath(run.parent_run_id)}>
-              workflow run · step {run.parent_step_id}
-              {run.item_index !== undefined && run.item_index !== null ? ` [${run.item_index}]` : ''}
-            </Link>
-          </>
-        )}
-      </nav>
-      <div className="flex flex-wrap items-center gap-3">
-        {run.agent && <AgentMark name={run.agent} />}
-        <h1 className="font-serif text-4xl tracking-tight break-all sm:text-5xl">{name}</h1>
-        <span className="font-mono text-xs">{workflow ? `application ${version ?? ''}` : version}</span>
-        <RunStatus status={run.status} />
-        <Cancel run={run} />
-        <span className="ml-auto text-xs break-all text-muted">
-          {run.mode} · {run.id}
-        </span>
-      </div>
-    </>
+    <ObjectHeader
+      crumbs={crumbs}
+      current={<span className="font-mono">{run.id}</span>}
+      title={
+        <>
+          {run.agent && <AgentMark name={run.agent} small />}
+          {name}
+        </>
+      }
+      meta={
+        <>
+          <span className="font-mono text-xs">{workflow ? `application ${version ?? ''}` : version}</span>
+          <RunStatus status={run.status} />
+          <span className="text-xs text-muted" title={new Date(run.queued_at).toLocaleString()}>
+            {run.mode}
+            {run.case_key && <span className="font-mono"> · {run.case_key}</span>} ·{' '}
+            {formatAgo(run.queued_at)}
+          </span>
+        </>
+      }
+      actions={
+        <>
+          <Cancel run={run} />
+          <SaveRunAsCase run={run} />
+        </>
+      }
+    >
+      <RunMetrics run={run} events={events} />
+    </ObjectHeader>
   );
 }

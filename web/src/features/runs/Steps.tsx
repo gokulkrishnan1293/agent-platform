@@ -41,9 +41,9 @@ export function Steps({ events, select, selected, status }: View) {
   });
   const edges = traceEdges(rows, nodes, overview, step);
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+    <section aria-label="Steps canvas" className="flex min-h-0 min-w-0 flex-col bg-canvas">
       {groups.size > 0 && (
-        <div className="flex flex-wrap gap-2 border-b border-line bg-surface p-3">
+        <div className="flex shrink-0 flex-wrap gap-2 border-b border-line bg-surface px-4 py-2">
           {['', ...groups.keys()].map((id) => (
             <button
               key={id}

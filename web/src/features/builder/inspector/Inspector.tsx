@@ -24,10 +24,7 @@ export function Inspector({ definition, validation, selected, readOnly, onChange
     onSelect(id);
   };
   return (
-    <aside
-      aria-label="Inspector"
-      className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
-    >
+    <aside aria-label="Inspector" className="flex min-w-0 flex-col gap-4 p-5">
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
         {locked && (
           <div className="flex flex-col gap-2">
@@ -52,6 +49,15 @@ export function Inspector({ definition, validation, selected, readOnly, onChange
               onSelect(null);
             }}
           />
+        )}
+        {(locked || step) && (
+          <button
+            type="button"
+            onClick={() => onSelect(null)}
+            className="self-start border-t border-line-2 pt-3 text-[13px] text-link hover:underline"
+          >
+            Whole agent: description, run output, limits, memory →
+          </button>
         )}
         {!locked && !step && (
           <AgentSettings definition={definition} validation={validation} onChange={onChange} />

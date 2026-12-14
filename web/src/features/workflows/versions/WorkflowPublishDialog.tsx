@@ -69,7 +69,7 @@ export function WorkflowPublishDialog({ name, onClose }: { name: string; onClose
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={ungated} onChange={(e) => setUngated(e.target.checked)} />
-            Publish without an eval gate (applications have none until slice 9)
+            Publish without an eval gate (applications have none until slice 11)
           </label>
           {publish.isError && <p className="text-sm text-danger">{publish.error.message}</p>}
         </div>

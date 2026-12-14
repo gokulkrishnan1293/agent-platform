@@ -57,7 +57,7 @@ export function StepCanvas({ definition, problems, selected, onSelect, onDelete 
       role="application"
       aria-label="Agent steps canvas. Arrow keys select steps; Delete removes the selected step."
       onKeyDown={onKeyDown}
-      className="h-[clamp(32rem,65vh,48rem)] bg-card outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="h-full min-h-[28rem] bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
     >
       {!!nodes.length && (
         <ReactFlow

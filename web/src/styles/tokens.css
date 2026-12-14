@@ -17,6 +17,8 @@
   --color-line-2: #e4e9e3;
   --color-chip: #e2e7df;
   --color-soft: #f3f5f1;
+  /* Builder and run canvases: the paper, a shade lighter, under white nodes. */
+  --color-canvas: #f6f7f3;
 
   --color-accent: #0f766e;
   --color-accent-soft: #ddf3ea;

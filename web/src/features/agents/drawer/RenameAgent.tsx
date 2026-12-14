@@ -4,8 +4,11 @@ import { useSearchParams } from 'react-router-dom';
 import { Button, RenameDialog } from '../../../ui';
 import { blockingApplications, useAgentLifecycle } from '../hooks/useAgentLifecycle';
 
-/** Rename: history follows the agent; refused while applications pin it by name. */
-export function RenameAgent({ name }: { name: string }) {
+type Props = { name: string; onRenamed?: (name: string) => void };
+
+/** Rename: history follows the agent; refused while applications pin it by name. In the drawer by default
+ *  the drawer follows the new name; the agent page passes `onRenamed`. */
+export function RenameAgent({ name, onRenamed }: Props) {
   const [open, setOpen] = useState(false);
   const { rename } = useAgentLifecycle(name);
   const [, setParams] = useSearchParams();
@@ -32,7 +35,11 @@ export function RenameAgent({ name }: { name: string }) {
           pending={rename.isPending}
           error={error}
           onClose={close}
-          onRename={(next) => rename.mutate(next, { onSuccess: (agent) => setParams({ agent: agent.name }) })}
+          onRename={(next) =>
+            rename.mutate(next, {
+              onSuccess: (agent) => (onRenamed ? onRenamed(agent.name) : setParams({ agent: agent.name })),
+            })
+          }
         />
       )}
     </>

@@ -12,10 +12,7 @@ export function Palette({ onAddAgentStep, onAddTool, disabled }: Props) {
   const tools = useTools();
   const active = (tools.data ?? []).filter((tool) => tool.status !== 'missing');
   return (
-    <aside
-      aria-label="Palette"
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm"
-    >
+    <aside aria-label="Palette" className="flex min-w-0 flex-col gap-3 p-4">
       <h3 className="text-xs font-medium tracking-wide text-muted uppercase">Add a step</h3>
       <button
         type="button"

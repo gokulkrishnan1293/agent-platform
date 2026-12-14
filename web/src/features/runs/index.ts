@@ -1,8 +1,8 @@
 export { Inspector } from './Inspector';
-export { RunsPage } from './RunsPage';
+export { RunsPage } from './list/RunsPage';
 export { RunCard } from './RunCard';
-export { RunSpotlight } from './RunSpotlight';
+export { RunTile } from './RunTile';
 export { useWorkspaceRuns } from './useWorkspaceRuns';
 export { RunStatus } from './RunStatus';
-export { RunTable } from './RunTable';
+export { RunTable } from './list/RunTable';
 export { listRuns, live, type Run } from './api';

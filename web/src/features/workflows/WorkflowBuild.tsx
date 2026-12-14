@@ -1,101 +1,102 @@
 import { useState } from 'react';
 
 import type { ApplicationDefinition } from '../../lib/contracts';
-import { Button, JsonEditor } from '../../ui';
+import { Button } from '../../ui';
 import type { Validation } from '../agents';
-import { WorkflowCanvas } from './canvas/WorkflowCanvas';
+import { BuildFrame } from '../builder';
+import { useLiveChanges } from './changes/useLiveChanges';
+import { WorkflowBar } from './changes/WorkflowBar';
 import { WorkflowPalette } from './canvas/WorkflowPalette';
-import { addAgentStep, addToolStep, connect, disconnect, removeStep, renameStep, updateStep } from './edit';
-import { OutputPanel } from './inspector/OutputPanel';
-import { StepPanel } from './inspector/StepPanel';
+import { addAgentStep, addToolStep } from './edit';
+import { WorkflowInspector } from './inspector/WorkflowInspector';
+import { WorkflowStage } from './WorkflowStage';
 
 type Def = ApplicationDefinition;
 type Props = {
+  name: string;
+  /** The live version to compare with; null while viewing a version or with nothing live. */
+  live: string | null;
   definition: Def;
   validation: Validation | undefined;
   readOnly: boolean;
   onChange: (change: (d: Def) => Def) => void;
+  onPublish: () => void;
 };
 
-/** The application's Build tab: palette · workflow canvas (or JSON) · inspector, autosaved like an agent. */
-export function WorkflowBuild({ definition, validation, readOnly, onChange }: Props) {
+/** The application's Build tab at full height: palette · workflow canvas (or JSON) with its bar · inspector. */
+export function WorkflowBuild({ name, live, definition, validation, readOnly, onChange, onPublish }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [json, setJson] = useState(false);
+  const [showChanges, setShowChanges] = useState(true);
+  const changes = useLiveChanges(name, live, definition);
+  const comparing = !!live && showChanges;
   const add = (make: (d: Def) => [Def, string]) => {
     const [next, id] = make(definition);
     onChange(() => next);
     setSelected(id);
   };
-  const remove = (id: string) => {
-    onChange((d) => removeStep(d, id));
-    setSelected(null);
-  };
-  const step = definition.steps.find((s) => s.id === selected);
-  const edit = readOnly ? undefined : onChange;
+  const count = definition.steps.length;
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_20rem] xl:grid-cols-[13rem_minmax(0,1fr)_22rem]">
-      <WorkflowPalette
-        disabled={readOnly}
-        onAddAgent={(name, version) => add((d) => addAgentStep(d, name, version))}
-        onAddTool={(name, version) => add((d) => addToolStep(d, name, version))}
-      />
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
-        <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2">
-          <span className="text-sm font-medium text-muted">
-            {json ? 'Definition' : 'Workflow'} · {definition.steps.length}{' '}
-            {definition.steps.length === 1 ? 'step' : 'steps'}
-          </span>
+    <BuildFrame
+      palette={
+        <WorkflowPalette
+          disabled={readOnly}
+          onAddAgent={(agent, version) => add((d) => addAgentStep(d, agent, version))}
+          onAddTool={(tool, version) => add((d) => addToolStep(d, tool, version))}
+        />
+      }
+      title={`${json ? 'Definition' : 'Workflow'} · ${count} ${count === 1 ? 'step' : 'steps'}`}
+      controls={
+        <>
+          {live && (
+            <label className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[13px]">
+              <input
+                type="checkbox"
+                checked={showChanges}
+                onChange={(e) => setShowChanges(e.target.checked)}
+              />
+              Show changes vs live
+            </label>
+          )}
           <Button onClick={() => setJson((v) => !v)} aria-pressed={json}>
             {json ? 'Canvas' : 'JSON'}
           </Button>
-        </div>
-        {json ? (
-          <div className="p-4">
-            <JsonEditor
-              id="workflow-json"
-              label="Workflow definition"
-              rows={28}
-              disabled={readOnly}
-              value={definition}
-              onChange={(d) => onChange(() => d as Def)}
-            />
-          </div>
-        ) : (
-          <WorkflowCanvas
-            definition={definition}
-            problems={validation?.problems ?? []}
-            selected={selected}
-            onSelect={setSelected}
-            onConnect={edit && ((s, t) => onChange((d) => connect(d, s, t)))}
-            onDisconnect={edit && ((s, t) => onChange((d) => disconnect(d, s, t)))}
-            onDelete={edit && remove}
-          />
-        )}
-      </section>
-      <aside aria-label="Inspector" className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-        {step ? (
-          <StepPanel
-            key={step.id}
-            step={step}
-            steps={definition.steps}
-            validation={validation}
-            readOnly={readOnly}
-            onChange={(change) => onChange((d) => updateStep(d, step.id, change))}
-            onRename={(id) => {
-              onChange((d) => renameStep(d, step.id, id));
-              setSelected(id);
-            }}
-            onRemove={() => remove(step.id)}
-          />
-        ) : (
-          <OutputPanel
-            definition={definition}
-            validation={validation}
-            readOnly={readOnly}
-            onChange={(output) => onChange((d) => ({ ...d, output }))}
-          />
-        )}
-      </aside>
-    </div>
+        </>
+      }
+      canvas={
+        <WorkflowStage
+          json={json}
+          definition={definition}
+          validation={validation}
+          readOnly={readOnly}
+          selected={selected}
+          onSelect={setSelected}
+          changes={comparing ? changes.byStep : undefined}
+          onChange={onChange}
+        />
+      }
+      bar={
+        <WorkflowBar
+          problems={validation?.problems ?? []}
+          changes={comparing ? changes.list : null}
+          live={live}
+          onSelect={(step) => {
+            setJson(false);
+            setSelected(step);
+          }}
+          onPublish={onPublish}
+        />
+      }
+      inspector={
+        <WorkflowInspector
+          definition={definition}
+          validation={validation}
+          selected={selected}
+          readOnly={readOnly}
+          onChange={onChange}
+          onSelect={setSelected}
+        />
+      }
+    />
   );
 }

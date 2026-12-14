@@ -12,7 +12,12 @@ const KIND = {
 export function StepNode({ data, sourcePosition, targetPosition }: NodeProps<Node<StepNodeData, 'step'>>) {
   const kind = KIND[data.kind];
   const Icon = data.kind === 'agent' ? Cpu : Wrench;
-  const border = data.errors.length > 0 ? 'border-event-error' : kind.border;
+  const border =
+    data.errors.length > 0
+      ? 'border-event-error'
+      : data.changed
+        ? 'border-dashed border-event-evidence border-2'
+        : kind.border;
   const ring = data.selected ? 'ring-4 ring-accent/20' : '';
   const stack = data.forEach
     ? 'shadow-[4px_4px_0_-1px_var(--color-surface),4px_4px_0_0_var(--color-line)]'
@@ -20,7 +25,7 @@ export function StepNode({ data, sourcePosition, targetPosition }: NodeProps<Nod
   return (
     <div
       className={`flex h-[112px] w-[232px] flex-col gap-1 rounded-2xl border bg-surface px-4 py-3 ${border} ${ring} ${stack}`}
-      title={data.errors.join('\n') || undefined}
+      title={data.errors.join('\n') || (data.changed ? 'Changed vs live: ' + data.changed : undefined)}
     >
       <Handle
         type="target"
@@ -37,7 +42,8 @@ export function StepNode({ data, sourcePosition, targetPosition }: NodeProps<Nod
             {data.errors.length} error{data.errors.length > 1 ? 's' : ''}
           </span>
         )}
-        {data.errors.length === 0 && data.warnings > 0 && (
+        {data.errors.length === 0 && data.changed && <span className="text-warn-ink">changed</span>}
+        {data.errors.length === 0 && !data.changed && data.warnings > 0 && (
           <span className="text-warn">{data.warnings} warning</span>
         )}
       </div>

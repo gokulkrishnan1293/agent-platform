@@ -20,7 +20,7 @@ export function AgentCard({ agent, onOpen, running = 0 }: Props) {
             <button
               type="button"
               onClick={onOpen}
-              className="block max-w-full truncate text-left text-lg font-semibold tracking-tight after:absolute after:inset-0 after:rounded-2xl hover:text-accent"
+              className="block max-w-full truncate text-left font-serif text-[1.65rem] leading-tight tracking-tight after:absolute after:inset-0 after:rounded-2xl hover:text-accent"
             >
               {agent.name}
             </button>
@@ -46,7 +46,7 @@ export function AgentCard({ agent, onOpen, running = 0 }: Props) {
           {runs.toLocaleString()} run{runs === 1 ? '' : 's'} · 30d
         </Link>
         <span>
-          {agent.steps} draft step{agent.steps === 1 ? '' : 's'}
+          {agent.versions} version{agent.versions === 1 ? '' : 's'}
         </span>
         {!!agent.to_review && <Pill tone="memory">{agent.to_review} to review</Pill>}
         {agent.draft_errors > 0 && (
@@ -57,7 +57,7 @@ export function AgentCard({ agent, onOpen, running = 0 }: Props) {
       </div>
       <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-line-2 pt-4 text-sm font-medium">
         <Link className="inline-flex items-center gap-2 text-ink-2 hover:text-accent" to={base}>
-          <Workflow size={16} aria-hidden /> Open builder <ArrowUpRight aria-hidden size={14} />
+          <Workflow size={16} aria-hidden /> Open <ArrowUpRight aria-hidden size={14} />
         </Link>
         <Link
           className="inline-flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-accent-ink hover:bg-accent hover:text-white"

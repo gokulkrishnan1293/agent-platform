@@ -1,54 +1,53 @@
-import { Plus, Search } from 'lucide-react';
-import { RunSpotlight, useWorkspaceRuns } from '../../runs';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { Button, Panel } from '../../../ui';
-import { FirstRun } from './FirstRun';
-import { Activity } from './Activity';
+import { Button, ListPage, Panel } from '../../../ui';
+import { useWorkspaceRuns } from '../../runs';
 import { AgentDrawer } from '../drawer/AgentDrawer';
 import { useAgents } from '../hooks/useAgents';
+import { AgentActivity } from './AgentActivity';
 import { AgentCard } from './AgentCard';
+import { AgentTable } from './AgentTable';
+import { DraftRows } from './DraftRows';
+import { type LibraryView, LibraryToolbar } from './LibraryToolbar';
 import { NewAgentDialog } from './NewAgentDialog';
 
-/** The Agents grid. `?agent=<name>` opens the agent's drawer. */
+/** The Agents list (docs/10-ui.md#agents-list). `?agent=<name>` opens the drawer; `?new=1` New agent. */
 export function AgentsPage() {
   const agents = useAgents();
   const { active, featured, empty, error } = useWorkspaceRuns(!!agents.data?.length);
   const [params, setParams] = useSearchParams();
-  const [creating, setCreating] = useState(false);
-  const [filter, search] = useState('');
-  const visible = agents.data?.filter((a) =>
+  const [filter, setFilter] = useState('');
+  const [view, setView] = useState<LibraryView>('cards');
+  const all = agents.data ?? [];
+  const visible = all.filter((a) =>
     (a.name + ' ' + a.description).toLowerCase().includes(filter.toLowerCase()),
   );
-  const open = params.get('agent');
-  const close = useCallback(() => setParams({}), [setParams]);
+  const published = visible.filter((a) => a.latest_version);
+  const running = (name: string) => active.filter((r) => r.agent === name).length;
+  const open = (name: string) => setParams({ agent: name });
+  const count = all.filter((a) => a.latest_version).length;
+  const eyebrow = `Build · ${count} published · ${all.length - count} draft${all.length - count === 1 ? '' : 's'}`;
   return (
-    <div className="flex flex-col gap-4">
+    <ListPage
+      eyebrow={eyebrow}
+      title="Agents"
+      actions={
+        <LibraryToolbar
+          filter={filter}
+          onFilter={setFilter}
+          view={view}
+          onView={setView}
+          onNew={() => setParams({ new: '1' })}
+        />
+      }
+    >
       {error && (
         <p role="status" className="text-sm text-muted">
           Run activity is temporarily unavailable.
         </p>
       )}
-      {empty && agents.data?.[0] && <FirstRun agent={agents.data[0]} />}
-      {featured && <RunSpotlight key={featured.id} summary={featured} />}
-      {agents.data && <Activity agents={agents.data} />}
-      <div className="flex items-center justify-between gap-3">
-        <label className="flex min-w-0 max-w-md flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 shadow-sm focus-within:ring-2 focus-within:ring-accent">
-          <Search size={17} className="shrink-0 text-muted" aria-hidden />
-          <input
-            aria-label="Search agents"
-            className="min-w-0 flex-1 py-2.5 text-sm outline-none! placeholder:text-muted"
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-            placeholder="Search agents"
-          />
-        </label>
-        <Button variant="primary" onClick={() => setCreating(true)}>
-          <Plus aria-hidden size={16} />
-          New agent
-        </Button>
-      </div>
+      <AgentActivity agents={all} featured={featured} noRuns={empty} />
       {agents.isPending && <p className="text-sm text-muted">Loading agents…</p>}
       {agents.isError && <p className="text-sm text-danger">Couldn't load agents: {agents.error.message}</p>}
       {agents.data?.length === 0 && (
@@ -61,23 +60,35 @@ export function AgentsPage() {
           </div>
         </Panel>
       )}
-      {!!agents.data?.length && !visible?.length && (
+      {!!all.length && !visible.length && (
         <Panel>
-          No matching agents. <Button onClick={() => search('')}>Clear search</Button>
+          No matching agents. <Button onClick={() => setFilter('')}>Clear search</Button>
         </Panel>
       )}
-      <div className={`grid gap-5 md:grid-cols-2 ${(agents.data?.length ?? 0) > 2 ? 'xl:grid-cols-3' : ''}`}>
-        {visible?.map((agent) => (
-          <AgentCard
-            key={agent.name}
-            agent={agent}
-            running={active.filter((r) => r.agent === agent.name).length}
-            onOpen={() => setParams({ agent: agent.name })}
-          />
-        ))}
-      </div>
-      {open && <AgentDrawer name={open} onClose={close} />}
-      {creating && <NewAgentDialog onClose={() => setCreating(false)} />}
-    </div>
+      {!!published.length && (
+        <section aria-label="Published agents" className="flex flex-col gap-2.5">
+          <h2 className="text-[15px] font-semibold">
+            Published <span className="font-normal text-muted">· {published.length}</span>
+          </h2>
+          {view === 'table' ? (
+            <AgentTable agents={published} running={running} onOpen={open} />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {published.map((agent) => (
+                <AgentCard
+                  key={agent.name}
+                  agent={agent}
+                  running={running(agent.name)}
+                  onOpen={() => open(agent.name)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <DraftRows agents={visible.filter((a) => !a.latest_version)} />
+      {params.get('agent') && <AgentDrawer name={params.get('agent') ?? ''} onClose={() => setParams({})} />}
+      {params.get('new') === '1' && <NewAgentDialog onClose={() => setParams({})} />}
+    </ListPage>
   );
 }

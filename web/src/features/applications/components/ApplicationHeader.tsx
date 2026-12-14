@@ -1,4 +1,4 @@
-import { Button, Pill } from '../../../ui';
+import { Button, MoreMenu, ObjectHeader, Pill } from '../../../ui';
 import type { SaveState } from '../../agents';
 import type { Application } from '../types';
 import { CopyApplication } from './CopyApplication';
@@ -7,7 +7,7 @@ import { RenameApplication } from './RenameApplication';
 import { RunApplication } from './RunApplication';
 
 const SAVE_LABEL: Record<SaveState, string> = {
-  saved: 'Draft saved',
+  saved: 'Saved',
   unsaved: 'Unsaved changes',
   saving: 'Saving…',
   failed: 'Save failed',
@@ -25,44 +25,56 @@ type Props = {
   onDeleted: () => void;
 };
 
-/** Name, status, objective, the live version, the draft's state; Run, Copy, Rename, Delete and Publish. */
+/** The application's object-page header: name, live version, draft state; Run and Publish; the rest in ⋯. */
 export function ApplicationHeader(props: Props) {
   const { application, state, errors, viewing, onDraft, onPublish, onCopied, onRenamed, onDeleted } = props;
   const unpublished = application.draft?.unpublished_changes;
+  const draft = errors
+    ? { tone: 'bad' as const, text: `Draft · ${errors} problem${errors === 1 ? '' : 's'}` }
+    : unpublished
+      ? { tone: 'warn' as const, text: 'Draft · changes not published' }
+      : { tone: 'neutral' as const, text: 'Draft · same as live' };
   return (
-    <header className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-serif text-4xl break-all">{application.name}</h2>
-        <Pill tone={application.status === 'active' ? 'good' : 'warn'}>{application.status}</Pill>
-        <span className="font-mono text-xs text-muted">
-          {application.live_version ? `live ${application.live_version}` : 'nothing live yet'}
-        </span>
-        <span className="ml-auto flex items-center gap-3">
-          <RunApplication application={application} />
-          <CopyApplication application={application} onCopied={onCopied} />
-          <RenameApplication name={application.name} onRenamed={onRenamed} />
-          <DeleteApplication name={application.name} onDeleted={onDeleted} />
-          {viewing ? (
-            <>
-              <span className="text-xs text-muted">Viewing {viewing} (read-only)</span>
-              <Button onClick={onDraft}>Back to draft</Button>
-            </>
-          ) : (
-            <>
-              <span className={`text-xs ${state === 'failed' || errors ? 'text-danger' : 'text-muted'}`}>
-                {SAVE_LABEL[state]}
-                {errors ? ` · ${errors} ${errors === 1 ? 'problem' : 'problems'}` : ''}
-                {!errors && unpublished ? ' · unpublished changes' : ''}
-              </span>
-              <Button variant="primary" disabled={state !== 'saved' || errors > 0} onClick={onPublish}>
-                Publish
-              </Button>
-            </>
+    <ObjectHeader
+      crumbs={[{ to: '/applications', label: 'Applications' }]}
+      current={application.name}
+      title={application.name}
+      meta={
+        <>
+          <Pill tone={application.live_version ? 'good' : 'neutral'}>
+            {application.live_version ? `live ${application.live_version}` : 'nothing live yet'}
+          </Pill>
+          {application.status === 'paused' && <Pill tone="warn">paused</Pill>}
+          {viewing ? <Pill>Viewing {viewing} (read-only)</Pill> : <Pill tone={draft.tone}>{draft.text}</Pill>}
+          {!viewing && (
+            <span
+              aria-live="polite"
+              className={`text-xs ${state === 'failed' ? 'text-danger' : 'text-muted'}`}
+            >
+              {SAVE_LABEL[state]}
+            </span>
           )}
-        </span>
-      </div>
-      <p className="text-sm text-ink-2">{application.description || 'No objective written yet.'}</p>
-      <p className="font-mono text-xs text-muted">{application.id}</p>
-    </header>
+        </>
+      }
+      actions={
+        <>
+          <RunApplication application={application} />
+          {viewing ? (
+            <Button onClick={onDraft}>Back to draft</Button>
+          ) : (
+            <Button variant="primary" disabled={state !== 'saved' || errors > 0} onClick={onPublish}>
+              Publish…
+            </Button>
+          )}
+          <MoreMenu label="More: copy, rename, delete">
+            <CopyApplication application={application} onCopied={onCopied} />
+            <RenameApplication name={application.name} onRenamed={onRenamed} />
+            <DeleteApplication name={application.name} onDeleted={onDeleted} />
+          </MoreMenu>
+        </>
+      }
+    >
+      <p className="text-[13px] text-ink-2">{application.description || 'No objective written yet.'}</p>
+    </ObjectHeader>
   );
 }

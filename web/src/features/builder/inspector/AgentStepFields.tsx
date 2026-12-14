@@ -1,5 +1,5 @@
 import type { AgentStep } from '../../../lib/contracts';
-import { Field, JsonEditor } from '../../../ui';
+import { Disclosure, Field, JsonEditor } from '../../../ui';
 import { ModelFields } from './ModelFields';
 import { NumberInput } from './NumberInput';
 import { SkillPicker } from './SkillPicker';
@@ -36,26 +36,28 @@ export function AgentStepFields({ step, agentModel, onChange }: Props) {
         inherit={agentModel ?? ''}
         onChange={(model) => onChange({ ...step, model })}
       />
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Max turns" htmlFor="step-max-turns" hint="Default 10">
-          <NumberInput id="step-max-turns" value={limits.max_turns} onChange={setLimit('max_turns')} />
-        </Field>
-        <Field label="Max tool calls" htmlFor="step-max-tool-calls" hint="Default 30">
-          <NumberInput
-            id="step-max-tool-calls"
-            value={limits.max_tool_calls}
-            onChange={setLimit('max_tool_calls')}
+      <Disclosure title="Limits" hint="turns, tool calls, memory">
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Max turns" htmlFor="step-max-turns" hint="Default 10">
+            <NumberInput id="step-max-turns" value={limits.max_turns} onChange={setLimit('max_turns')} />
+          </Field>
+          <Field label="Max tool calls" htmlFor="step-max-tool-calls" hint="Default 30">
+            <NumberInput
+              id="step-max-tool-calls"
+              value={limits.max_tool_calls}
+              onChange={setLimit('max_tool_calls')}
+            />
+          </Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={step.receive_memory ?? true}
+            onChange={(e) => onChange({ ...step, receive_memory: e.target.checked })}
           />
-        </Field>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={step.receive_memory ?? true}
-          onChange={(e) => onChange({ ...step, receive_memory: e.target.checked })}
-        />
-        Receives "What you've learned" (memory)
-      </label>
+          Receives "What you've learned" (memory)
+        </label>
+      </Disclosure>
     </div>
   );
 }

@@ -38,7 +38,7 @@ package and to the web app, and CI checks them.
 
   ```
   web/src/
-  ├── app/            router, providers, shell (top bar, studio switch)
+  ├── app/            router, providers, shell (left menu, Jump to)
   ├── features/       one folder per area: agents/, builder/, playground/, tools/, applications/, runs/, evals/, memory/
   │   └── <area>/
   │       ├── components/   one component per file

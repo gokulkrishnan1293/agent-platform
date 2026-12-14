@@ -1,6 +1,6 @@
 # 0014 UI direction from the agent-platform demo
 
-Status: Accepted · 2026-12-14
+Status: Accepted · 2026-12-14 · Shell and screen layouts superseded by [0018](0018-ui-workspace.md); the visual language stands
 
 ## Context
 The agent-platform demo (`archive/agent-platform-demo.html`) is a clickable React mock of Agent Studio and

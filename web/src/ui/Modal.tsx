@@ -1,8 +1,10 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 type Props = { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode };
 
-/** A centred dialog. Escape and the backdrop close it; focus moves into it. */
+/** A centred dialog, rendered at the end of <body> so a closed menu that opened it can't hide it.
+ *  Escape and the backdrop close it; focus moves into it. */
 export function Modal({ title, onClose, children, footer }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -11,7 +13,7 @@ export function Modal({ title, onClose, children, footer }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-30 flex items-center justify-center p-6">
       <div aria-hidden className="absolute inset-0 bg-ink/25" onClick={onClose} />
       <div
@@ -26,6 +28,7 @@ export function Modal({ title, onClose, children, footer }: Props) {
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line px-6 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

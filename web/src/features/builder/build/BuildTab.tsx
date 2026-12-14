@@ -1,13 +1,15 @@
 import { useState } from 'react';
 
 import type { AgentDefinition } from '../../../lib/contracts';
-import { Button } from '../../../ui';
+import { Button, ProblemsBar } from '../../../ui';
 import type { Validation } from '../../agents';
 import { StepCanvas } from '../canvas/StepCanvas';
 import { addAgentStep, addToolStep, removeStep } from '../definition/edit';
 import { Inspector } from '../inspector/Inspector';
+import { BuildFrame } from './BuildFrame';
 import { JsonView } from './JsonView';
 import { Palette } from './Palette';
+import { problemItems } from './problemItems';
 
 type Props = {
   definition: AgentDefinition;
@@ -16,7 +18,7 @@ type Props = {
   onChange: (change: (d: AgentDefinition) => AgentDefinition) => void;
 };
 
-/** Palette · canvas (or JSON) · inspector. Every edit is saved and re-validated. */
+/** Palette · canvas (or JSON) with the problems bar · inspector. Every edit is saved and re-validated. */
 export function BuildTab({ definition, validation, readOnly, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [json, setJson] = useState(false);
@@ -25,25 +27,29 @@ export function BuildTab({ definition, validation, readOnly, onChange }: Props) 
     onChange(() => next);
     setSelected(id);
   };
+  const problems = problemItems(validation?.problems ?? []);
+  const errors = problems.filter((p) => p.tone === 'bad').length;
+  const count = definition.steps.length;
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_20rem] xl:grid-cols-[13rem_minmax(0,1fr)_22rem]">
-      <Palette
-        disabled={readOnly}
-        onAddAgentStep={() => add((d) => addAgentStep(d))}
-        onAddTool={(name, version) => add((d) => addToolStep(d, name, version))}
-      />
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
-        <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2">
-          <span className="text-sm font-medium text-muted">
-            {json ? 'Definition' : 'Workflow'} · {definition.steps.length}{' '}
-            {definition.steps.length === 1 ? 'step' : 'steps'}
-          </span>
-          <Button onClick={() => setJson((v) => !v)} aria-pressed={json}>
-            {json ? 'Canvas' : 'JSON'}
-          </Button>
-        </div>
-        {json ? (
-          <JsonView definition={definition} readOnly={readOnly} onChange={(d) => onChange(() => d)} />
+    <BuildFrame
+      palette={
+        <Palette
+          disabled={readOnly}
+          onAddAgentStep={() => add((d) => addAgentStep(d))}
+          onAddTool={(name, version) => add((d) => addToolStep(d, name, version))}
+        />
+      }
+      title={`${json ? 'Definition' : 'Steps'} · ${count} ${count === 1 ? 'step' : 'steps'}`}
+      controls={
+        <Button onClick={() => setJson((v) => !v)} aria-pressed={json}>
+          {json ? 'Canvas' : 'JSON'}
+        </Button>
+      }
+      canvas={
+        json ? (
+          <div className="h-full overflow-y-auto">
+            <JsonView definition={definition} readOnly={readOnly} onChange={(d) => onChange(() => d)} />
+          </div>
         ) : (
           <StepCanvas
             definition={definition}
@@ -59,16 +65,29 @@ export function BuildTab({ definition, validation, readOnly, onChange }: Props) 
                   }
             }
           />
-        )}
-      </section>
-      <Inspector
-        definition={definition}
-        validation={validation}
-        selected={selected}
-        readOnly={readOnly}
-        onChange={onChange}
-        onSelect={setSelected}
-      />
-    </div>
+        )
+      }
+      bar={
+        <ProblemsBar
+          items={problems}
+          summary={`${problems.length} problem${problems.length === 1 ? '' : 's'}${errors < problems.length ? ` (${errors} blocking)` : ''}`}
+          tone="bad"
+          onSelect={(step) => {
+            setJson(false);
+            setSelected(step);
+          }}
+        />
+      }
+      inspector={
+        <Inspector
+          definition={definition}
+          validation={validation}
+          selected={selected}
+          readOnly={readOnly}
+          onChange={onChange}
+          onSelect={setSelected}
+        />
+      }
+    />
   );
 }

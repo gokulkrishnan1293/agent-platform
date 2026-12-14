@@ -14,8 +14,9 @@ Status is updated in the same change that completes a slice.
 | 6 | **Memory.** Migration `0005_memory` (memories, episodes, reviews, feedback tables); `match`/`compare` on item collections; `load_memory` with full-text recall and `memory_used` citations; `write_episode`; playground feedback (input-hash case key) and feedback job (diff, corrections, credit); promotion to candidate lessons, approval, demotion; identifier check; memory `frozen` snapshots for eval runs; Memory and Review tabs, Correct output, memory in the run inspector. | Correcting a playground output three times on similar cases yields a candidate lesson; once approved it is loaded and cited on the next run; memory `off` runs never see it. | Done |
 | 7 | **Applications.** Applications, pinning, application memory scope, feedback policy with mapper tool, feedback API, window and `unreviewed` maintenance job. | A consuming system's final answer sent a day later produces corrections in that application's scope only; a second application using the same agent sees none of it. | Done |
 | 8 | **Application workflows.** Application drafts and versions (migration `0007_application_versions`), live version and rollback; workflow of agent and tool steps with `after` (linear, parallel, join); workflow runs with child runs; the application opens in Build like an agent, with Contract and Versions tabs; workflow runs in the run inspector. | In `LLM_MODE=fake`, an application is built in the UI as a tool step feeding two parallel agent steps, joined by the output mapping, published as `0.1.0` and run through `POST /applications/{app}/runs`; the two child runs overlap in time, and the run opens in the inspector with each child run one click away. Feedback for one agent lands in that agent's scope only. After `0.2.0` is published, making `0.1.0` live again makes new runs use it. A worker killed mid-workflow resumes without re-running a child run that succeeded. | In progress: parts 1–8 built; part 9: API check passes, UI check by hand next ([plan](#slice-8-plan)) |
-| 9 | **Images.** Agent steps show the images in their inputs to the model, as `image_url` parts through the proxy, with checks and limits; `POST /blobs` sniffs image types and `GET /blobs/{id}`; images on `model_call` events; thumbnails in file pickers and the run inspector ([decisions/0017](decisions/0017-images-to-the-model.md)). | In `LLM_MODE=fake`, an agent built in the UI whose input contract has two image fields runs in the playground on two uploaded PNGs: its `model_call` events list both images with their paths, the inspector shows them as thumbnails, and a test shows both reached the model as labelled `image_url` parts, also inside a `for_each` step over a list of images. A wrong checksum, a mislabelled file, an oversize image and too many images each fail the step with `image_invalid`. | Planned ([plan](#slice-9-plan)) |
-| 10 | **Reference application proof.** ER appeal agents (reader, diagnosis, service, MAR) built through the UI from tools and skills on a synthetic eval set of ~30 cases, composed in the `appeal` application's workflow. | No core code change was needed to build the second and later agents or the `appeal` workflow; memory `frozen` beats memory `off` on the held-out cases on at least one of: F1, tool calls, tokens. | Planned ([plan](#slice-10-plan)) |
+| 9 | **UI workspace** ([decisions/0018](decisions/0018-ui-workspace.md)). Left menu with Jump to (⌘K) in place of the studio switch; activity tiles on list pages; one object page for agents and applications, applications at `/applications/:name`; Build filling the viewport on a light canvas, with a problems bar and an inspector that follows the selection; changes against live on the application canvas; runs grouped with their child runs; the run inspector's canvas and detail side by side. No API change. | With `make dev` in `LLM_MODE=fake`: every area is reached from the left menu and from ⌘K; at 1440×900 the agent's and the application's Build tab fill the viewport without the page scrolling; choosing a problem in the problems bar selects its node; selecting an event in the run inspector shows its detail without scrolling; a workflow run in the runs list expands to its child runs and each opens in the inspector; slice 8's UI check passes again on the new layout. No file under `services/` or `packages/` changes. | Planned ([plan](#slice-9-plan)) |
+| 10 | **Images.** Agent steps show the images in their inputs to the model, as `image_url` parts through the proxy, with checks and limits; `POST /blobs` sniffs image types and `GET /blobs/{id}`; images on `model_call` events; thumbnails in file pickers and the run inspector ([decisions/0017](decisions/0017-images-to-the-model.md)). | In `LLM_MODE=fake`, an agent built in the UI whose input contract has two image fields runs in the playground on two uploaded PNGs: its `model_call` events list both images with their paths, the inspector shows them as thumbnails, and a test shows both reached the model as labelled `image_url` parts, also inside a `for_each` step over a list of images. A wrong checksum, a mislabelled file, an oversize image and too many images each fail the step with `image_invalid`. | Planned ([plan](#slice-10-plan)) |
+| 11 | **Reference application proof.** ER appeal agents (reader, diagnosis, service, MAR) built through the UI from tools and skills on a synthetic eval set of ~30 cases, composed in the `appeal` application's workflow. | No core code change was needed to build the second and later agents or the `appeal` workflow; memory `frozen` beats memory `off` on the held-out cases on at least one of: F1, tool calls, tokens. | Planned ([plan](#slice-11-plan)) |
 
 ## Slice 8 plan
 
@@ -83,7 +84,40 @@ Proposed 14 December 2026, to be agreed before any slice 8 code. Spec: [09-appli
 
 ## Slice 9 plan
 
-Proposed 15 December 2026, to be agreed before any slice 9 code. Spec: [03-agents.md](03-agents.md#images),
+Proposed 15 December 2026, to be agreed before any slice 9 code. Spec: [10-ui.md](10-ui.md),
+[decisions/0018](decisions/0018-ui-workspace.md); mockup reviewed the same day. Web only: no API, database or
+contract change. Starts when slice 8's check has passed (its UI part is checked by hand on the current layout
+first). Comes before images so that slice's thumbnails are built into the new run inspector and file pickers.
+
+1. **Shell.** `app/shell/`: the left menu (groups, counts, active area, user and database status at its foot), its
+   icon form on object pages, stacking at phone width; the studio switch, `StudioPage` and segment switches go.
+   Routes: `/agents`, `/agents/:name`, `/tools`, `/applications`, `/applications/:name` (replacing `?app=`, with a
+   redirect from the old form), `/runs`, `/runs/:id`. **Jump to** (⌘K) in its own area: searches agents,
+   applications and tools from the lists the app already fetches, opens a pasted run id, and runs **New agent**,
+   **New application**.
+2. **Shared parts** in `web/src/ui/`: object page (breadcrumb, sticky header, `⋯` menu, tabs, full-height body);
+   list page header (eyebrow, serif title, actions); activity tile; problems bar. Light canvas tokens in
+   `styles/tokens.css`; the dark canvas styles go.
+3. **Agents list.** Activity tiles in place of the run spotlight (last or running run, drafts with problems, lessons
+   to review); published agents as cards, drafts as rows; the Cards · Table switch. The drawer stays.
+4. **Agent page.** The builder on the object page; Build at full height with a collapsible palette, the problems bar
+   and an inspector that follows the selection (step settings, a closed Limits section, links to whole-agent
+   settings at its foot). The other tabs keep their content.
+5. **Applications.** The list as a table with activity tiles; the application on its own object page reusing part 4's
+   Build; **Show changes vs live** marking changed steps and listing the changes in the problems bar from
+   `GET /applications/{app}/draft/changes`; **Waits for** in the inspector; output mapping and objective behind
+   links at its foot.
+6. **Runs.** Status chips with counts, day groups, relative times; a workflow run expands to its child runs from
+   `GET /runs?parent_run_id=`.
+7. **Run inspector.** Canvas and detail panel side by side, the compact timeline under them, event chips with counts;
+   for a workflow run, the selected step's inputs, live events and child runs in the panel.
+8. **Check.** Component tests for the menu and routes (old `?app=` redirect), Jump to, the problems bar selecting a
+   node, the changes-vs-live marks, and the runs list expanding a workflow run. The "done when" is checked by hand in
+   the browser with `make dev`, and `make lint && make test` pass.
+
+## Slice 10 plan
+
+Proposed 15 December 2026, to be agreed before any slice 10 code. Was slice 9 until the UI workspace was put first. Spec: [03-agents.md](03-agents.md#images),
 [04-tools.md](04-tools.md), [decisions/0017](decisions/0017-images-to-the-model.md). Built and checked in
 `LLM_MODE=fake`; it comes before the reference application so that slice's "no core change" check still holds if
 its agents use images.
@@ -107,10 +141,10 @@ its agents use images.
    When the proxy is available ([open question 15](open-questions.md)), one run with an image-capable model; not
    required for the check.
 
-## Slice 10 plan
+## Slice 11 plan
 
 Agreed 14 December 2026 as the slice 8 plan, before application workflows were added; renumbered, with the agents
-now composed in a workflow, and again on 15 December 2026 when images became slice 9. Slice 7's check was verified the same day (lint, tests, and the
+now composed in a workflow, again on 15 December 2026 when images became slice 9, and once more the same day when the UI workspace became slice 9 (images 10, this slice 11). Slice 7's check was verified the same day (lint, tests, and the
 application demo: corrections land in `sample_claims` only; a second application linked to the same agent sees none).
 
 **Needs the LiteLLM proxy.** The fake model ignores memory, so "`frozen` beats `off`" can only be shown with a real

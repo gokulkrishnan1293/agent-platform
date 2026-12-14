@@ -1,11 +1,11 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { AgentMark, Button, Pill } from '../../../ui';
-import type { SaveState, VersionSummary } from '../../agents';
+import { AgentMark, Button, MoreMenu, ObjectHeader, Pill } from '../../../ui';
+import { type AgentDetail, CopyAgent, DeleteAgent, RenameAgent, type SaveState } from '../../agents';
 
 type Props = {
   name: string;
-  versions: VersionSummary[];
+  agent: AgentDetail | undefined;
   viewing: string | null;
   onView: (version: string | null) => void;
   state: SaveState;
@@ -16,65 +16,71 @@ type Props = {
 
 const SAVE_LABEL = { saved: 'Saved', unsaved: 'Unsaved…', saving: 'Saving…', failed: 'Save failed' } as const;
 
-/** Name, draft-or-version selector, save state and Publish. */
-export function BuilderHeader({
-  name,
-  versions,
-  viewing,
-  onView,
-  state,
-  errors,
-  onPublish,
-  onRunEvals,
-}: Props) {
+/** The agent page's header: name, draft-or-version selector, draft state, Run evals and Publish; ⋯ for
+ *  Copy, Rename and Delete. */
+export function BuilderHeader({ name, agent, viewing, onView, state, errors, onPublish, onRunEvals }: Props) {
+  const navigate = useNavigate();
+  const versions = agent?.published ?? [];
   return (
-    <header className="flex flex-wrap items-end gap-4">
-      <div className="min-w-0">
-        <Link to="/agents" className="text-xs text-link hover:underline">
-          ← Agents
-        </Link>
-        <div className="mt-2 flex items-center gap-3">
-          <AgentMark name={name} />
-          <h1 className="font-serif text-4xl tracking-tight break-all sm:text-5xl">{name}</h1>
-        </div>
-      </div>
-      <select
-        aria-label="Version"
-        value={viewing ?? 'draft'}
-        onChange={(e) => onView(e.target.value === 'draft' ? null : e.target.value)}
-        className="mb-1 rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs"
-      >
-        <option value="draft">draft</option>
-        {versions.map((v) => (
-          <option key={v.version} value={v.version}>
-            {v.version}
-            {v.status === 'deprecated' ? ' (deprecated)' : ''}
-          </option>
-        ))}
-      </select>
-      <div className="mb-1 ml-auto flex flex-wrap items-center gap-3">
-        {viewing ? (
-          <Pill>Read-only: published version</Pill>
-        ) : (
-          <>
-            <span
-              aria-live="polite"
-              className={`text-xs ${state === 'failed' ? 'text-danger' : 'text-muted'}`}
-            >
-              {SAVE_LABEL[state]}
-            </span>
-            {errors > 0 && (
-              <Pill tone="bad">
-                {errors} error{errors === 1 ? '' : 's'}
+    <ObjectHeader
+      crumbs={[{ to: '/agents', label: 'Agents' }]}
+      current={name}
+      title={
+        <>
+          <AgentMark name={name} small />
+          {name}
+        </>
+      }
+      meta={
+        <>
+          <select
+            aria-label="Version"
+            value={viewing ?? 'draft'}
+            onChange={(e) => onView(e.target.value === 'draft' ? null : e.target.value)}
+            className="rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-xs"
+          >
+            <option value="draft">draft</option>
+            {versions.map((v) => (
+              <option key={v.version} value={v.version}>
+                {v.version}
+                {v.status === 'deprecated' ? ' (deprecated)' : ''}
+              </option>
+            ))}
+          </select>
+          {viewing ? (
+            <Pill>Read-only: published version</Pill>
+          ) : (
+            <>
+              <Pill tone={errors ? 'bad' : 'neutral'}>
+                {errors ? `Draft · ${errors} problem${errors === 1 ? '' : 's'}` : 'Draft'}
               </Pill>
-            )}
-            <Button onClick={onRunEvals}>Run evals</Button>
-            <Button variant="primary" disabled={state !== 'saved'} onClick={onPublish}>
-              Publish
-            </Button>
-          </>
-        )}
-      </div>
-    </header>
+              <span
+                aria-live="polite"
+                className={`text-xs ${state === 'failed' ? 'text-danger' : 'text-muted'}`}
+              >
+                {SAVE_LABEL[state]}
+              </span>
+            </>
+          )}
+        </>
+      }
+      actions={
+        <>
+          {!viewing && (
+            <>
+              <Button onClick={onRunEvals}>Run evals</Button>
+              <Button variant="primary" disabled={state !== 'saved'} onClick={onPublish}>
+                Publish…
+              </Button>
+            </>
+          )}
+          <MoreMenu label="More: copy, rename, delete">
+            {agent && <CopyAgent agent={agent} />}
+            <RenameAgent name={name} onRenamed={(next) => navigate('/agents/' + next, { replace: true })} />
+            <DeleteAgent name={name} onDeleted={() => navigate('/agents')} />
+          </MoreMenu>
+        </>
+      }
+    />
   );
 }

@@ -1,5 +1,5 @@
 import type { AgentDefinition } from '../../../lib/contracts';
-import { Field, INPUT_CLASS } from '../../../ui';
+import { Disclosure, Field, INPUT_CLASS } from '../../../ui';
 import type { Validation } from '../../agents';
 import { MemoryFields } from './MemoryFields';
 import { ModelFields } from './ModelFields';
@@ -13,13 +13,17 @@ type Props = {
   onChange: (change: (d: AgentDefinition) => AgentDefinition) => void;
 };
 
-/** Agent-wide settings, shown when no step is selected. */
+/** Agent-wide settings, shown when no step is selected: the essentials open, limits and memory folded. */
 export function AgentSettings({ definition, validation, onChange }: Props) {
   const limits = definition.limits ?? {};
   const set = (patch: Partial<AgentDefinition>) => onChange((d) => ({ ...d, ...patch }));
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="font-serif text-xl">Agent settings</h3>
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">Whole agent</p>
+        <h3 className="font-serif text-2xl">{definition.name}</h3>
+        <p className="text-xs text-muted">Select a step on the canvas for its settings.</p>
+      </div>
       <ProblemList problems={(validation?.problems ?? []).filter((p) => p.step === null)} />
       <Field label="Description" htmlFor="agent-description">
         <textarea
@@ -42,23 +46,27 @@ export function AgentSettings({ definition, validation, onChange }: Props) {
           onChange={(output) => set({ output })}
         />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Token budget" htmlFor="agent-max-tokens">
-          <NumberInput
-            id="agent-max-tokens"
-            value={limits.max_tokens}
-            onChange={(max_tokens) => set({ limits: { ...limits, max_tokens } })}
-          />
-        </Field>
-        <Field label="Timeout (s)" htmlFor="agent-timeout">
-          <NumberInput
-            id="agent-timeout"
-            value={limits.timeout_s}
-            onChange={(timeout_s) => set({ limits: { ...limits, timeout_s } })}
-          />
-        </Field>
-      </div>
-      <MemoryFields value={definition.memory} onChange={(memory) => set({ memory })} />
+      <Disclosure title="Limits" hint="token budget, timeout">
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Token budget" htmlFor="agent-max-tokens">
+            <NumberInput
+              id="agent-max-tokens"
+              value={limits.max_tokens}
+              onChange={(max_tokens) => set({ limits: { ...limits, max_tokens } })}
+            />
+          </Field>
+          <Field label="Timeout (s)" htmlFor="agent-timeout">
+            <NumberInput
+              id="agent-timeout"
+              value={limits.timeout_s}
+              onChange={(timeout_s) => set({ limits: { ...limits, timeout_s } })}
+            />
+          </Field>
+        </div>
+      </Disclosure>
+      <Disclosure title="Memory" hint="task keys, recall, promotion">
+        <MemoryFields value={definition.memory} onChange={(memory) => set({ memory })} />
+      </Disclosure>
       <p className="text-xs text-muted">Contracts are edited in the Contract tab; the eval gate in Evals.</p>
     </div>
   );

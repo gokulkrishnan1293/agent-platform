@@ -5,10 +5,28 @@ type Props<T extends string> = {
   value: T;
   onChange: (id: T) => void;
   label: string;
+  /** `line`: an underlined row for object pages; `boxed` (default): a pill row inside a page. */
+  variant?: 'boxed' | 'line';
 };
 
+const STYLES = {
+  boxed: {
+    bar: 'gap-1 rounded-xl border border-line bg-surface p-1 shadow-sm',
+    tab: 'rounded-lg px-3.5 py-2',
+    on: 'bg-accent-soft text-accent-ink',
+    off: 'text-muted hover:bg-soft hover:text-ink',
+  },
+  line: {
+    bar: 'gap-1',
+    tab: 'border-b-2 px-3 py-2.5',
+    on: 'border-accent text-ink font-semibold',
+    off: 'border-transparent text-muted hover:text-ink',
+  },
+} as const;
+
 /** A row of tabs (ARIA tablist); arrow keys move between them. */
-export function Tabs<T extends string>({ tabs, value, onChange, label }: Props<T>) {
+export function Tabs<T extends string>({ tabs, value, onChange, label, variant = 'boxed' }: Props<T>) {
+  const style = STYLES[variant];
   const move = (step: number, bar: HTMLDivElement) => {
     const index = tabs.findIndex((tab) => tab.id === value);
     const next = tabs[(index + step + tabs.length) % tabs.length];
@@ -21,7 +39,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: Props<T
     <div
       role="tablist"
       aria-label={label}
-      className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 whitespace-nowrap shadow-sm"
+      className={`flex max-w-full overflow-x-auto whitespace-nowrap ${style.bar}`}
       onKeyDown={(e) =>
         e.key === 'ArrowRight'
           ? move(1, e.currentTarget)
@@ -40,7 +58,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: Props<T
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${active ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'}`}
+            className={`text-sm font-medium transition-colors ${style.tab} ${active ? style.on : style.off}`}
           >
             {tab.label}
           </button>

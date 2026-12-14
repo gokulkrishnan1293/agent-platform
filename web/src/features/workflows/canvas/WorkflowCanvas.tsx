@@ -13,6 +13,8 @@ type Props = {
   problems: Problem[];
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** Steps changed against the live version, with what changed: drawn dashed amber. */
+  changes?: Record<string, string>;
   /** Editing: drawing an edge adds the source to the target's `after`; double-clicking one removes it. */
   onConnect?: (source: string, target: string) => void;
   onDisconnect?: (source: string, target: string) => void;
@@ -25,13 +27,14 @@ export function WorkflowCanvas({
   problems,
   selected,
   onSelect,
+  changes,
   onConnect,
   onDisconnect,
   onDelete,
 }: Props) {
   const graph = useMemo(
-    () => toWorkflowGraph(definition, problems, selected),
-    [definition, problems, selected],
+    () => toWorkflowGraph(definition, problems, selected, changes),
+    [definition, problems, selected, changes],
   );
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   useEffect(() => {
@@ -58,7 +61,7 @@ export function WorkflowCanvas({
       role="application"
       aria-label="Workflow canvas. Arrow keys select steps; Delete removes the selected step; drag from a step to another to make it wait."
       onKeyDown={onKeyDown}
-      className="h-[clamp(32rem,65vh,48rem)] bg-card outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="h-full min-h-[28rem] bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
     >
       {!!nodes.length && (
         <ReactFlow

@@ -16,6 +16,7 @@ export function toWorkflowGraph(
   definition: ApplicationDefinition,
   problems: Problem[],
   selected: string | null,
+  changes: Record<string, string> = {},
 ) {
   const steps: CanvasNode[] = definition.steps.map((step) => {
     const mine = problems.filter((p) => p.step === step.id);
@@ -33,6 +34,7 @@ export function toWorkflowGraph(
         .map((p) => (p.field ? `${p.field}: ${p.message}` : p.message)),
       warnings: mine.filter((p) => p.severity === 'warning').length,
       selected: selected === step.id,
+      changed: changes[step.id],
     };
     return { id: nodeId(step.id), type: 'step', position: { x: 0, y: 0 }, data };
   });

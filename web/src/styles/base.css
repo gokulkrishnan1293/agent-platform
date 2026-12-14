@@ -2,6 +2,14 @@
 @import '@xyflow/react/dist/style.css';
 @import './tokens.css';
 
+/* Light theme only in phase 1: React Flow and form controls pick colours with light-dark(), which would follow a
+   dark system setting (black canvases) without this. React Flow sets `color-scheme: light dark` on its own root,
+   unlayered, so it is overridden here, outside any layer, too. */
+:root,
+.react-flow {
+  color-scheme: light;
+}
+
 @layer base {
   body {
     @apply bg-page font-sans text-ink antialiased;

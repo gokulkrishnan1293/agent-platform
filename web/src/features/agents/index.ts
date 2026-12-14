@@ -1,5 +1,8 @@
 export { AgentsPage } from './components/AgentsPage';
 export { VersionList } from './drawer/VersionList';
+export { CopyAgent } from './drawer/CopyAgent';
+export { DeleteAgent } from './drawer/DeleteAgent';
+export { RenameAgent } from './drawer/RenameAgent';
 export { stepSkills } from './definitionFacts';
 export * from './api';
 export { useAgent, useAgents, useAgentVersion, useModels } from './hooks/useAgents';

@@ -8,6 +8,8 @@ export type StepNodeData = {
   errors: string[];
   warnings: number;
   selected: boolean;
+  /** What changed against the live version, when the application canvas shows changes. */
+  changed?: string;
 };
 
 export type LockedNodeData = { stepId: string; note: string; selected: boolean };

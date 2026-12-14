@@ -21,8 +21,8 @@ application: it is what we build and measure the platform against, not what the 
 - Evaluation: eval sets fed at any time, built-in and tool scorers, version comparison, publish gate.
 - Applications: built like agents, as a workflow of agent steps (each pinning an agent version) and tool steps,
   linear or parallel; draft → publish; their own memory per agent, feedback policies, a feedback API.
-- UI: Agent Studio (builder with React Flow, skill editor, contract editor, playground, memory, evals, versions),
-  Tools catalog, Applications (with a workflow builder on the same canvas), Runs.
+- UI: one workspace with a left menu: Agents (builder with React Flow, skill editor, contract editor, playground,
+  memory, evals, versions), Tools catalog, Applications (with a workflow builder on the same canvas), Runs.
 
 ## Not in phase 1
 
@@ -42,8 +42,8 @@ Recorded in [decisions/0013](decisions/0013-deferred-from-spec-v2.md) with the r
 | User | Uses | Does |
 |---|---|---|
 | Platform engineer | Code, Tools catalog, Runs | Writes and versions tools, runs the platform |
-| Agent builder | Agent Studio | Builds agents, edits skills, tests in the playground, runs evals, publishes |
-| Senior reviewer | Agent Studio (Memory, Evals) | Approves lessons, reviews corrections, signs off skill changes |
+| Agent builder | Agents | Builds agents, edits skills, tests in the playground, runs evals, publishes |
+| Senior reviewer | Agents and Applications (Memory, Evals) | Approves lessons, reviews corrections, signs off skill changes |
 | Consuming system | API | Runs published agents, sends feedback later |
 
 ## How we know phase 1 worked

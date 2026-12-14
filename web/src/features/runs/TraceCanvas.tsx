@@ -26,7 +26,7 @@ export function TraceCanvas({ nodes, edges, onOpen }: Props) {
   const [positions, setPositions] = useState<Record<string, XYPosition>>({});
   const [manual, setManual] = useState(false);
   return (
-    <div className="h-[clamp(24rem,55vh,46rem)]">
+    <div className="min-h-[20rem] flex-1">
       <ReactFlow
         nodes={nodes.map((n) => ({ ...n, position: positions[n.id] ?? n.position }))}
         edges={edges}
