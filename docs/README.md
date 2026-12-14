@@ -21,6 +21,7 @@ Change the spec in the same pull request as the code it describes.
 | [10-ui.md](10-ui.md) | Screens and interaction rules | UI structure changes |
 | [11-data-model.md](11-data-model.md) | Postgres tables | Any migration |
 | [12-api.md](12-api.md) | HTTP API | Any endpoint changes |
+| [13-code-conventions.md](13-code-conventions.md) | File size limit, grouping, Python and web layout, styling | A convention changes |
 | [roadmap.md](roadmap.md) | Build slices, each with a "done when" check | Plans change |
 | [open-questions.md](open-questions.md) | Decisions not yet made, with the default we use until then | A question is asked or answered |
 | [contracts/](contracts/) | JSON Schemas and examples: the machine-readable contracts | Any contract changes |
@@ -35,6 +36,7 @@ Rules for keeping it maintainable:
 - **History lives in `decisions/`.** Docs describe the current design only. When a decision changes, write a new
   record that supersedes the old one; don't leave "superseded" notes in the docs.
 - **Open questions carry a default.** Nothing blocks the build while a question is open.
+- **Small files.** Code files stay under 100 lines of code, grouped by area ([13-code-conventions.md](13-code-conventions.md)).
 
 ## Principles
 

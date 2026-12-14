@@ -41,7 +41,7 @@
 | Database | Postgres 16 with pgvector, Docker Compose; SQLAlchemy 2 + psycopg 3; Alembic | [0004](decisions/0004-postgres-single-store.md) |
 | API | FastAPI, pydantic v2 | |
 | Jobs | Postgres table, `FOR UPDATE SKIP LOCKED`; no Redis | [0010](decisions/0010-worker-and-job-queue.md) |
-| Front end | React 18, TypeScript, Vite, TanStack Query, React Router, `@xyflow/react` + ELK layout, CodeMirror for markdown/JSON | [0011](decisions/0011-react-flow-builder.md) |
+| Front end | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, `@xyflow/react` + ELK layout, CodeMirror for markdown/JSON | [0011](decisions/0011-react-flow-builder.md), [0015](decisions/0015-small-files-and-tailwind.md) |
 | Tests | pytest; LangChain `GenericFakeChatModel` for unit tests; Vitest + Playwright for the UI | |
 
 Pin LangChain, LangGraph and `langchain-litellm` versions in `uv.lock`; they move quickly.
@@ -92,7 +92,8 @@ agent-platform/
 ├── services/
 │   ├── api/                      platform_api (FastAPI)
 │   └── worker/                   platform_worker
-├── web/                          React app
+├── web/                          React app (layout in 13-code-conventions.md)
+├── scripts/                      check_file_size.py and other repo checks
 ├── deploy/
 │   └── docker-compose.yml        postgres+pgvector (later: litellm, api, worker, web)
 ├── docs/                         this spec
@@ -100,6 +101,7 @@ agent-platform/
 ```
 
 Each package has its own `pyproject.toml`, version and tests, so it can be built, tested and released on its own.
+Inside each package, code is grouped by area in small files; see [13-code-conventions.md](13-code-conventions.md).
 Dependency direction is one way: `tools → core`, `db → core`, `api → core, db`, `worker → core, db, tools`.
 `core` depends on nothing in this repo.
 
