@@ -72,14 +72,6 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 ## Auth
 
-Okta for everyone ([0015](decisions/0015-auth-okta.md)). The API issues no tokens of its own.
-
-- **People (UI):** Okta OIDC, authorization code with PKCE. The UI sends the Okta access token as a bearer token.
-- **Consuming systems:** Okta client credentials. Each Okta client id is registered against one application in
-  `api_clients` and can call only that application's run and feedback endpoints.
-- **Checking a token:** the API verifies the signature against Okta's JWKS (cached), plus issuer, audience and
-  expiry. A person's first request creates their `users` row.
-- **Roles:** `admin`, `editor`, `viewer`, taken from the Okta groups claim. Which group maps to which role is
-  configuration (`OKTA_ROLE_GROUPS`). A person in no mapped group gets 403.
-- **Local development:** with `AUTH_MODE=dev` the API accepts a fixed dev admin user and does no token checks.
-  It refuses to start in dev mode unless `ENV=local`.
+None in phase 1. The API and UI run locally or on a trusted network, and every request acts as one local user
+(`local`), which is recorded as the author of drafts, publishes and approvals. Roles and consuming-system tokens
+come later (open question #7). Okta is used only for the platform's own calls to the model proxy (0003).

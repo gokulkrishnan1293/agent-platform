@@ -19,4 +19,3 @@ that names the one it supersedes; the old record's status changes to "Superseded
 | [0012](0012-monorepo-layout.md) | One repo, separately built packages | Accepted |
 | [0013](0013-deferred-from-spec-v2.md) | What SPEC_v2 had that phase 1 defers or drops | Accepted |
 | [0014](0014-ui-direction.md) | The UI follows the agent-platform demo, mapped onto the phase 1 model | Accepted |
-| [0015](0015-auth-okta.md) | Okta for UI sign-in, API tokens and consuming systems | Accepted |
