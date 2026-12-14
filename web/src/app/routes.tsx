@@ -1,0 +1,36 @@
+import { Navigate, type RouteObject } from 'react-router-dom';
+
+import { ComingInSlice, StudioPage } from '../features/studio';
+import { Shell } from './shell/Shell';
+
+const agentStudio = [
+  { to: '/agents', label: 'Agents' },
+  { to: '/tools', label: 'Tools' },
+];
+const applicationStudio = [
+  { to: '/applications', label: 'Applications' },
+  { to: '/runs', label: 'Runs' },
+];
+
+export const routes: RouteObject[] = [
+  {
+    element: <Shell />,
+    children: [
+      { index: true, element: <Navigate to="/agents" replace /> },
+      {
+        element: <StudioPage title="Agent Studio" segments={agentStudio} />,
+        children: [
+          { path: 'agents', element: <ComingInSlice area="Agents" slice={3} /> },
+          { path: 'tools', element: <ComingInSlice area="Tools" slice={2} /> },
+        ],
+      },
+      {
+        element: <StudioPage title="Application Studio" segments={applicationStudio} />,
+        children: [
+          { path: 'applications', element: <ComingInSlice area="Applications" slice={7} /> },
+          { path: 'runs', element: <ComingInSlice area="Runs" slice={4} /> },
+        ],
+      },
+    ],
+  },
+];

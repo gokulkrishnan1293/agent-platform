@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Web
+node_modules/
+web/dist/
+web/coverage/
+
+# Local state
+.env
+var/
+.DS_Store

@@ -1,0 +1,17 @@
+[project]
+name = "platform-worker"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["platform-core", "platform-db", "platform-tools"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/platform_worker"]
+
+[tool.uv.sources]
+platform-core = { workspace = true }
+platform-db = { workspace = true }
+platform-tools = { workspace = true }
