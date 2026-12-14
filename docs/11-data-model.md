@@ -29,7 +29,7 @@ The seeded phase-1 user is the exception: its id is `local`.
 | `skill_versions` | `id`, `skill_id`, `version` (int), `status` (`draft`/`published`), `body`, `sha256`, `note`, `created_by`, `created_at`, `published_at` | Unique (`skill_id`, `version`); at most one draft per skill (partial unique index). Published rows can be neither updated nor deleted (trigger). |
 | `agents` | `id`, `name` (unique), `description`, `owner`, `created_at`, `archived_at` | |
 | `agent_drafts` | `agent_id` (PK), `definition`, `definition_hash`, `updated_by`, `updated_at`, `validation` | One per agent. |
-| `agent_versions` | `id`, `agent_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `gate_eval_run_id` | Unique (`agent_id`, `version`). Only `status` may change; any other update, and any delete, is refused (trigger). Tool versions resolved inside `definition`. `gate_eval_run_id` gets its foreign key in `0003_evals`. |
+| `agent_versions` | `id`, `agent_id`, `version` (semver text), `definition`, `definition_hash`, `status` (`published`/`deprecated`), `published_by`, `published_at`, `note`, `gate_eval_run_id` | Unique (`agent_id`, `version`). Only `status` may change; any other update, and any delete, is refused (trigger). Tool versions resolved inside `definition`. `gate_eval_run_id` gets its foreign key in `0004_evals`. |
 | `agent_version_tools` | `agent_version_id`, `tool_name`, `tool_version` | Derived at publish; answers "which agents use this tool". FK to `tools`. |
 | `agent_version_skills` | `agent_version_id`, `skill_version_id` | Derived at publish. |
 
@@ -85,6 +85,7 @@ There is no authentication in phase 1 ([12-api.md](12-api.md#auth)).
 1. `0001_registry`: `users`, `tools`, `skills`, `skill_versions`, `agents`, `agent_drafts`, `agent_versions`, link tables.
 2. `0002_runs`: `sessions`, `runs`, `run_items`, `run_events`, `jobs`, `blobs`; `tools.code_changed_at`. Arrives in
    slice 2, for `tool_test` runs and uploads.
-3. `0003_evals`: eval tables.
-4. `0004_memory`: `memories`, `episodes`, `memory_reviews`.
-5. `0005_applications_feedback`: `applications`, `application_agents`, `feedback`, `feedback_items`.
+3. `0003_publish_notes`: `agent_versions.note`, covered by the immutability trigger. Arrives in slice 3.
+4. `0004_evals`: eval tables.
+5. `0005_memory`: `memories`, `episodes`, `memory_reviews`.
+6. `0006_applications_feedback`: `applications`, `application_agents`, `feedback`, `feedback_items`.

@@ -66,6 +66,7 @@ def test_agent_version_only_status_may_change(conn: Connection) -> None:
     conn.commit()
     _refused(conn, "UPDATE agent_versions SET definition = '{}' WHERE id = 'agv_1'")
     _refused(conn, "UPDATE agent_versions SET version = '1.0.1' WHERE id = 'agv_1'")
+    _refused(conn, "UPDATE agent_versions SET note = 'rewritten' WHERE id = 'agv_1'")
     _refused(conn, "DELETE FROM agent_versions WHERE id = 'agv_1'")
 
 

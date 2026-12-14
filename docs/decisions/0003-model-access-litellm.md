@@ -17,6 +17,8 @@ imports a provider SDK, and no environment holds a provider API key.
 ## Consequences
 - Changing models or providers is proxy configuration, not platform code.
 - Offline development and unit tests use a fake chat model (`LLM_MODE=fake`); proxy tests need credentials.
+  In fake mode there is no model list: the picker takes a typed id and the publish check for listed models is
+  skipped (the publish dialog says so).
 - Output always comes through the `submit_output` tool and is validated, so provider differences in structured output
   don't matter.
 - Provider-specific features (prompt caching, extended thinking) are passed as extra params through the proxy and

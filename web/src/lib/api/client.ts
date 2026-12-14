@@ -41,6 +41,12 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
   return request<T>('POST', path, { body: JSON.stringify(body), headers });
 }
 
+/** PUT a JSON body. */
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  const headers = { 'Content-Type': 'application/json' };
+  return request<T>('PUT', path, { body: JSON.stringify(body), headers });
+}
+
 /** POST a file as multipart form data, field `file`. */
 export function apiUpload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();

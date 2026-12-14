@@ -82,8 +82,9 @@ agent-platform/
 │   ├── core/                     platform_core
 │   │   ├── definitions/          pydantic models for every contract (agent, step, tool, skill, run, event, memory…)
 │   │   ├── registry/             @tool decorator, ToolContext, registry, sync
+│   │   ├── authoring/            draft validation (references, types, registry lookups), publishing, skill diffs
 │   │   ├── runtime/              graph builder, agent-step loop, reference resolver, locked steps
-│   │   ├── models/               model factory, event callback
+│   │   ├── models/               model catalog (proxy model list, Okta token); later model factory, event callback
 │   │   ├── memory/               write/read paths, promotion rules
 │   │   ├── compare/              comparison engine (feedback + evals)
 │   │   ├── events/               event writer

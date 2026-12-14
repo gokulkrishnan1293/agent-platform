@@ -4,13 +4,16 @@ from collections.abc import Iterator
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from platform_api import create_app
-from platform_api.deps import get_store
+from platform_api.deps import get_model_catalog, get_store
+from platform_core.config import LlmMode, Settings
+from platform_core.models import ModelCatalog
 from platform_core.storage import LocalObjectStore
 from platform_db import alembic_config, get_engine
 
@@ -34,6 +37,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
         app = create_app()
         app.dependency_overrides[get_engine] = lambda: engine
         app.dependency_overrides[get_store] = lambda: LocalObjectStore(tmp_path)
+        fake = Settings(_env_file=None, llm_mode=LlmMode.FAKE)  # type: ignore[call-arg]
+        app.dependency_overrides[get_model_catalog] = lambda: ModelCatalog(fake, httpx.Client())
         with TestClient(app) as test_client:
             yield test_client
     finally:

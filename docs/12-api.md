@@ -19,12 +19,14 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 | GET | `/skills/{name}/diff?from=&to=` | Diff two versions |
 | GET, POST | `/agents` | List, create (creates an empty draft) |
 | GET | `/agents/{name}` | Agent with draft summary and versions |
-| GET, PUT | `/agents/{name}/draft` | Read, save (validates; returns errors per node) |
+| GET, PUT | `/agents/{name}/draft` | Read, save. Both return the definition and its validation: problems per step and field, and the typed references each step may use. A save stores the draft even when it has problems |
 | POST | `/agents/{name}/draft/from-version` | Replace the draft with a copy of a version |
-| POST | `/agents/{name}/draft/publish` | Publish (checks the gate); body: version number, note |
+| GET | `/agents/{name}/draft/changes` | What publishing would do: changes against the latest version, proposed version, problems that block it |
+| POST | `/agents/{name}/draft/publish` | Publish (checks the gate from slice 5); body: version number, note → `201`, or `409 publish_refused` with one problem per reason in `details` |
 | GET | `/agents/{name}/versions/{v}` | One version |
 | POST | `/agents/{name}/versions/{v}/deprecate` | Deprecate |
-| GET | `/agents/{name}/graph?version=` | Compiled graph for drawing (nodes, edges, locked flags) |
+| GET | `/agents/{name}/graph?version=` | Compiled graph for drawing (nodes, edges, locked flags); arrives with the runtime (slice 4). The builder draws its canvas from the definition |
+| POST | `/schemas/validate` | Check a sample against a JSON Schema: body `{json_schema, instance}` → `{schema_valid, valid, issues[{path, message}]}` (the Contract tab's live check) |
 
 ## Runs
 

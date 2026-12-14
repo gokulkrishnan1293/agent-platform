@@ -25,6 +25,8 @@ class AgentVersion(Base):
     """With tool versions resolved to exact semver."""
     definition_hash: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="published")
+    note: Mapped[str | None] = mapped_column(Text)
+    """What changed, written at publish."""
     published_by: Mapped[UserRef]
     published_at: Mapped[CreatedAt]
     gate_eval_run_id: Mapped[str | None] = mapped_column(Text)

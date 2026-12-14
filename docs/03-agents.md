@@ -126,12 +126,22 @@ draft ──save──► draft ──eval run passes gate──► publish ─�
 ```
 
 - Every agent has at most one **draft**, editable in the UI. Saving validates the definition (schemas, references,
-  tools exist, skill versions exist) but does not create a version.
+  tools exist, skill versions exist) but does not create a version. A draft is **saved even when it has problems**:
+  each problem names its step and field (`inputs.page`, `for_each`, `skill`…) with a severity, so the builder
+  marks the node. Errors block publishing; warnings (a model the proxy doesn't list, a deprecated tool) don't.
+  The save also returns, per step, the references its inputs may use and their types, which the inspector
+  filters by what fits.
 - **Publishing** requires an eval run of the draft that meets `eval_gate`. The eval run records the draft's
   `definition_hash`; publish is refused if the draft changed since.
-- At publish, tool major versions are resolved to exact versions and skill versions are already exact. The stored
-  version is immutable. Version numbers are proposed by the UI (major if a contract changed incompatibly, else minor)
-  and confirmed by the user.
+- At publish, tool major versions are resolved to exact versions (the newest present `1.x.y` for `"1"`) and skill
+  versions must be published numbers, not `draft`. The stored version is immutable and carries a publish note.
+  The proposed version number is `0.1.0` for the first version; after that a major bump when the contract
+  changed incompatibly, otherwise a minor bump. The user confirms or changes it; it must be newer than the latest.
+  Incompatible means, on top-level fields: input gains a required field, loses a field or changes a field's type;
+  output loses a field, stops guaranteeing a required field, or changes a field's type.
+- Every model an agent step uses must be listed by the proxy at publish. With `LLM_MODE=fake` there is no list,
+  so this check is skipped and the publish dialog says so.
+- Until evaluation exists (slice 5), publishing is not gated on an eval run.
 - Versions are never deleted while an application pins them or runs reference them; they can be **deprecated**.
 - Playground runs may use the draft or any version. Application runs use the pinned version only. Eval runs use a
   draft snapshot or a version.

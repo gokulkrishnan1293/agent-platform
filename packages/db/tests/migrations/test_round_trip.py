@@ -32,6 +32,8 @@ def _tables(migrate: Any) -> set[str]:
 def test_upgrade_downgrade_upgrade(migrate: Any) -> None:
     migrate.to("head")
     assert _tables(migrate) == REGISTRY_TABLES | RUN_TABLES
+    migrate.to("0002", down=True)
+    assert "note" not in {c["name"] for c in inspect(migrate.engine).get_columns("agent_versions")}
     migrate.to("0001", down=True)
     assert _tables(migrate) == REGISTRY_TABLES
     migrate.to("0000", down=True)
