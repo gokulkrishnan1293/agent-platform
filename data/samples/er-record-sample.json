@@ -1,0 +1,12 @@
+{
+  "title": "SYNTHETIC SAMPLE - NOT A REAL PATIENT",
+  "pages": [
+    ["Emergency Department Face Sheet", "Patient: Jordan Sample (synthetic)   MRN: SYN-000123   DOB: 1961-04-02", "Arrival: 2026-11-02 21:14 by EMS   Facility: Example General Hospital (fictional)", "Chief complaint: chest pain radiating to the left arm, onset 2 hours before arrival.", "Insurance: Example Health Plan (fictional)   Account: SYN-ACCT-9981"],
+    ["EMS Run Report", "Unit: Medic 7 (fictional). Called 20:41 for chest pain at home.", "Vitals on scene: BP 162/94, HR 104, SpO2 95% on room air, RR 20.", "Treatment: aspirin 324 mg chewed, nitroglycerin 0.4 mg sublingual x1, IV access left forearm.", "12-lead ECG transmitted: ST depression in V4-V6."],
+    ["Triage Nursing Note", "Triage time 21:20. Acuity ESI 2. Pain 8/10, pressure-like.", "History given by patient: type 2 diabetes, hypertension, former smoker.", "Home medications: metformin 1000 mg twice daily, lisinopril 20 mg daily.", "Allergies: no known drug allergies. Blood glucose at triage 286 mg/dL.", "Labs drawn: troponin, CBC, BMP, lipid panel."],
+    ["Physician Note - History and Physical", "HPI: 65-year-old with substernal chest pressure since 19:10, partially relieved by nitroglycerin.", "Exam: diaphoretic, regular tachycardia, lungs clear, no edema.", "Assessment: NSTEMI suspected; type 2 diabetes mellitus with hyperglycemia; hypertension.", "Plan: serial troponin, heparin infusion per protocol, cardiology consult, insulin sliding scale."],
+    ["Laboratory Results", "Troponin I 21:30: 0.42 ng/mL (high). Repeat troponin I 00:30: 1.87 ng/mL (high).", "Glucose 291 mg/dL (high). Creatinine 1.1 mg/dL. Potassium 4.3 mmol/L.", "Hemoglobin 13.8 g/dL. Platelets 241 K/uL.", "LDL 162 mg/dL (high)."],
+    ["Medication Administration Record", "21:40 heparin 4000 units IV bolus - given (RN signature on file).", "21:45 heparin infusion 900 units/hr IV - started.", "22:10 insulin lispro 6 units subcutaneous - given.", "22:30 atorvastatin 80 mg oral - given.", "23:05 metoprolol tartrate 25 mg oral - held, HR 58."],
+    ["Disposition and Discharge Summary", "Cardiology consult 23:30: agrees with NSTEMI; plan catheterization in the morning.", "Final ED diagnoses: NSTEMI; type 2 diabetes mellitus with hyperglycemia; hypertension.", "Disposition: admitted to cardiac step-down unit 01:15.", "This document is synthetic and was generated for software testing."]
+  ]
+}

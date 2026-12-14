@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tool-definition.schema.json",
+  "title": "Tool definition",
+  "description": "A registered tool as synced from code into the tools table.",
+  "type": "object",
+  "required": ["name", "version", "description", "input_schema", "output_schema", "code_hash", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "$ref": "common.schema.json#/$defs/tool_name" },
+    "version": { "$ref": "common.schema.json#/$defs/semver" },
+    "description": { "type": "string", "minLength": 10, "description": "Written for the model: what it returns and when to use it." },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "side_effects": { "enum": ["none", "external"], "default": "none" },
+    "input_schema": { "$ref": "common.schema.json#/$defs/json_schema" },
+    "output_schema": { "$ref": "common.schema.json#/$defs/json_schema" },
+    "code_hash": { "$ref": "common.schema.json#/$defs/sha256" },
+    "status": { "enum": ["active", "deprecated", "missing"] },
+    "code_changed_at": { "$ref": "common.schema.json#/$defs/timestamp", "description": "Set when sync saw a different code_hash for this same name@version (code edited without a version bump)." },
+    "synced_at": { "$ref": "common.schema.json#/$defs/timestamp" }
+  }
+}

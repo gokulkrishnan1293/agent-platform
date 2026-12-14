@@ -1,0 +1,9 @@
+{
+  "collections": {
+    "diagnoses": {
+      "match": ["code"],
+      "compare": { "code_system": "exact", "evidence": { "comparator": "judge", "rubric": "Same page and the quote supports the code." } }
+    }
+  },
+  "fields": { "document_id": "exact", "total": { "comparator": "number", "abs_tolerance": 0.01 } }
+}

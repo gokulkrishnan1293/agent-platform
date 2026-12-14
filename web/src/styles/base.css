@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@import '@xyflow/react/dist/style.css';
+@import './tokens.css';
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+    background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  button:enabled,
+  summary,
+  select:enabled {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation: none !important;
+    }
+  }
+}

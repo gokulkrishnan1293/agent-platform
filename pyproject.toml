@@ -1,0 +1,64 @@
+[project]
+name = "agent-platform"
+version = "0.1.0"
+description = "Workspace root: generic, config-driven agent platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "platform-core",
+    "platform-db",
+    "platform-tools",
+    "platform-api",
+    "platform-worker",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "jsonschema>=4.23",
+    "fpdf2>=2.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[tool.uv.sources]
+platform-core = { workspace = true }
+platform-db = { workspace = true }
+platform-tools = { workspace = true }
+platform-api = { workspace = true }
+platform-worker = { workspace = true }
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["web", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["platform_core", "platform_db", "platform_tools", "platform_api", "platform_worker"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+mypy_path = "packages/core/src"
+packages = ["platform_core"]
+strict = true
+
+[[tool.mypy.overrides]]
+# jsonschema ships no type stubs; types-jsonschema is not a dependency yet.
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["packages", "services", "scripts/tests"]
+addopts = "--import-mode=importlib"
+markers = ["db: needs the Postgres from `make db-up` with migrations applied"]

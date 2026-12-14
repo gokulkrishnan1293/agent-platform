@@ -1,0 +1,15 @@
+{
+  "agent": "diagnosis",
+  "case_key": "APPEAL-2291",
+  "revision": 1,
+  "final_answer": {
+    "case": "APPEAL-2291",
+    "final_codes": [
+      { "icd10": "E11.65", "page": 11 },
+      { "icd10": "R07.9", "page": 11 },
+      { "icd10": "E87.6", "page": 10 }
+    ],
+    "decision": "overturn"
+  },
+  "source": "claire-frontend"
+}

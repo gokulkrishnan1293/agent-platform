@@ -1,0 +1,23 @@
+{
+  "name": "read_page_map",
+  "version": "1.0.0",
+  "description": "Return the page map of a document: each page's type and author role, and, if a term is given, the pages where it appears. Use this before reading pages, to decide which to open.",
+  "tags": ["documents"],
+  "side_effects": "none",
+  "input_schema": {
+    "type": "object",
+    "required": ["document_id"],
+    "properties": { "document_id": { "type": "string" }, "term": { "type": ["string", "null"] } }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["pages"],
+    "properties": {
+      "pages": { "type": "array", "items": { "type": "object", "properties": { "page": { "type": "integer" }, "page_type": { "type": "string" }, "author_role": { "type": "string" } } } },
+      "term_pages": { "type": "array", "items": { "type": "integer" } }
+    }
+  },
+  "code_hash": "3b9c4f7a1e2d5c6b8a9f0e1d2c3b4a5f6e7d8c9b0a1f2e3d4c5b6a7f8e9d0c1b",
+  "status": "active",
+  "synced_at": "2026-12-14T09:00:00Z"
+}

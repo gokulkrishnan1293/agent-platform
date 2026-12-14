@@ -1,0 +1,13 @@
+{
+  "key": "case_key",
+  "window_days": 30,
+  "mapper": { "name": "claire_final_to_diagnosis", "version": "1" },
+  "partial": false,
+  "collections": {
+    "diagnoses": {
+      "match": ["code"],
+      "compare": { "code_system": "exact" },
+      "producer_step": "find_diagnoses"
+    }
+  }
+}

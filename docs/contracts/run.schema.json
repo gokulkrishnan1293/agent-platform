@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run.schema.json",
+  "title": "Run",
+  "type": "object",
+  "required": ["id", "mode", "memory_mode", "status", "input"],
+  "additionalProperties": false,
+  "if": { "properties": { "mode": { "const": "tool_test" } } },
+  "then": { "required": ["tool"], "not": { "required": ["agent"] } },
+  "else": { "required": ["agent", "definition_hash"], "not": { "required": ["tool"] } },
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "agent": { "$ref": "common.schema.json#/$defs/slug" },
+    "tool": {
+      "type": "object",
+      "description": "The tool a tool_test run called, at its exact version; only on tool_test runs.",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "$ref": "common.schema.json#/$defs/tool_name" }, "version": { "$ref": "common.schema.json#/$defs/semver" } }
+    },
+    "agent_version": { "oneOf": [ { "$ref": "common.schema.json#/$defs/semver" }, { "const": "draft" } ] },
+    "definition_hash": { "$ref": "common.schema.json#/$defs/sha256" },
+    "mode": { "enum": ["playground", "application", "eval", "tool_test"] },
+    "application_id": { "$ref": "common.schema.json#/$defs/id" },
+    "case_key": { "type": "string", "maxLength": 200 },
+    "session_id": { "$ref": "common.schema.json#/$defs/id" },
+    "memory_mode": { "enum": ["on", "frozen", "off"] },
+    "input": { "type": "object" },
+    "output": { "type": ["object", "null"] },
+    "items": {
+      "type": "array",
+      "description": "One entry per element of each item collection in the output.",
+      "items": {
+        "type": "object",
+        "required": ["item_id", "collection", "index", "producer_step"],
+        "additionalProperties": false,
+        "properties": {
+          "item_id": { "$ref": "common.schema.json#/$defs/id" },
+          "collection": { "type": "string" },
+          "index": { "type": "integer", "minimum": 0 },
+          "producer_step": { "type": "string" },
+          "item_index": { "type": ["integer", "null"], "description": "for_each index of the producing step, if any." },
+          "memory_used": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } }
+        }
+      }
+    },
+    "status": { "enum": ["queued", "running", "succeeded", "failed", "cancelled"] },
+    "error": {
+      "type": ["object", "null"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "step_id": { "type": "string" }
+      }
+    },
+    "usage": { "$ref": "common.schema.json#/$defs/usage" },
+    "created_by": { "type": "string" },
+    "queued_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "started_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "ended_at": { "$ref": "common.schema.json#/$defs/timestamp" }
+  }
+}

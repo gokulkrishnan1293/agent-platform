@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-version.schema.json",
+  "title": "Skill version",
+  "type": "object",
+  "required": ["skill", "version", "status", "body", "sha256"],
+  "additionalProperties": false,
+  "properties": {
+    "skill": { "$ref": "common.schema.json#/$defs/slug" },
+    "version": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["draft", "published"] },
+    "body": { "type": "string", "minLength": 1, "description": "Markdown." },
+    "sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+    "note": { "type": "string", "description": "What changed and why." },
+    "created_by": { "type": "string" },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "published_at": { "$ref": "common.schema.json#/$defs/timestamp" }
+  }
+}

@@ -1,0 +1,84 @@
+# 8. Runs, jobs and events
+
+Contracts: [contracts/run.schema.json](contracts/run.schema.json),
+[contracts/run-event.schema.json](contracts/run-event.schema.json).
+
+## Runs
+
+A run is one execution of one agent version (or draft snapshot) on one input.
+
+| Field | Meaning |
+|---|---|
+| `id` | `run_<ulid>` |
+| `agent`, `agent_version`, `definition_hash` | What ran (agent runs) |
+| `tool` | What ran (`tool_test` runs): `{name, version}` |
+| `mode` | `playground`, `application`, `eval`, `tool_test` |
+| `application_id` | For application runs |
+| `case_key` | The consuming system's key for the case (application runs), used by feedback |
+| `memory_mode` | `on`, `frozen`, `off` |
+| `input`, `output` | Validated against the agent's contracts; large parts stored as blob references |
+| `status` | `queued → running → succeeded | failed | cancelled` |
+| `error` | Code, message, failing step |
+| `usage` | Tokens in/out, model calls, tool calls, duration |
+| `session_id` | Playground session, for grouping runs in the UI |
+
+Run status changes only through the worker, except `cancelled` (API sets a flag; the worker stops at the next node)
+and `tool_test` runs.
+
+**`tool_test` runs** ("Try it" in the Tools catalog) name a `tool` (exact version) instead of an agent and have no
+`definition_hash`. The API creates and finishes them itself, in one request: `run_started`, one `tool_call`
+(`called_by: step`), `run_finished`. Memory mode is `off`. They show in the tool's recent calls and the runs list,
+and count in the catalog's tool metrics.
+
+## Jobs
+
+One `jobs` table is the queue for all background work.
+
+| Kind | Payload | Enqueued by |
+|---|---|---|
+| `run` | run id | API (`POST /runs`) |
+| `feedback` | feedback id | API (`POST /feedback`) |
+| `eval` | eval run id | API (`POST /eval-runs`) |
+| `promotion` | memory scope | Feedback job |
+| `maintenance` | task name | Schedule: expire memory, mark episodes `unreviewed`, clean blobs |
+
+Workers claim with `SELECT … FOR UPDATE SKIP LOCKED`, hold a lease (`locked_until`) they renew, and retry with backoff
+up to `max_attempts`. A run job that is retried resumes from its LangGraph checkpoint.
+
+## Events
+
+Every step, model call, tool call and memory access writes one event. Events are written by the callback and the
+runtime, never by tool or skill authors (tools may add `log` events through `ToolContext`).
+
+| Kind | When | Key fields |
+|---|---|---|
+| `run_started`, `run_finished` | Run boundaries | status, usage |
+| `step_started`, `step_finished` | Each step (each `for_each` element has its own `item_index`) | step id, type, duration, output ref |
+| `model_call` | Each model call | model, tokens in/out, latency, cost (if the proxy reports it), skill sha256, **context breakdown**, tool calls requested, decision summary |
+| `tool_call` | Each tool call, from a tool step or from a model | tool name and exact version, args ref, result ref, status, duration, called_by (`step` / `model`) |
+| `memory_read` | `load_memory` and `recall_memory` | items with rank and score |
+| `memory_write` | `write_episode`, feedback job | item ids, kind |
+| `validation` | Output validation | passed, errors |
+| `log` | Tool-written messages | level, message |
+| `error` | Any failure | code, message |
+
+Each event has `id`, `run_id`, `seq` (gapless per run), `parent_id` (the step or model call it belongs to), `step_id`,
+`item_index`, `ts`, `kind` and `data`. Large values go to blob storage with a checksum.
+
+**Context breakdown** on `model_call` events: estimated tokens per section — `preamble`, `skill`, `memory`, `inputs`,
+`tool_results`, `history` — so the run inspector can show what filled the context at every call.
+
+Events record what happened and the decisions in structured fields. **Decision summary** on `model_call` events is
+the visible text the model returned alongside its tool calls, truncated to 2,000 characters; skills may ask for a
+one-line reason before each tool call so the inspector has one to show. Hidden model reasoning is not stored.
+
+## Streaming
+
+`GET /runs/{id}/events` is Server-Sent Events: `event: <kind>`, `id: <seq>`, final `event: done`. Clients resume with
+`Last-Event-ID`. The API reads new events from Postgres, woken by `LISTEN/NOTIFY` on the run's channel; the client
+de-duplicates by `seq`.
+
+## Retention
+
+Phase 1 keeps everything. A retention policy (hot days in Postgres, archive to object storage) is an open question;
+runs must at least be kept for the longest feedback window of any application.

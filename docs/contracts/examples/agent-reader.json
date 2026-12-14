@@ -1,0 +1,86 @@
+{
+  "name": "reader",
+  "version": "1.0.0",
+  "description": "Reads every page of a document and returns a page map: page type, author role, entities and quality per page.",
+  "input_schema": {
+    "type": "object",
+    "required": ["document"],
+    "properties": {
+      "document": {
+        "type": "object",
+        "required": ["blob_id", "sha256"],
+        "properties": { "blob_id": { "type": "string" }, "sha256": { "type": "string" }, "mime": { "type": "string" } }
+      },
+      "source": { "type": "string", "description": "Facility or sender, used as a memory key." }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["document_id", "pages"],
+    "properties": {
+      "document_id": { "type": "string" },
+      "pages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["page", "page_type", "confidence"],
+          "properties": {
+            "page": { "type": "integer" },
+            "page_type": { "type": "string" },
+            "author_role": { "type": "string" },
+            "entities": { "type": "object" },
+            "confidence": { "type": "number" }
+          }
+        }
+      },
+      "index": { "type": "object", "description": "Term → pages." }
+    },
+    "x-item-collections": { "pages": { "path": "pages", "label": "page_type" } }
+  },
+  "model": { "name": "claude-sonnet-5-5", "temperature": 0, "max_tokens": 4096 },
+  "steps": [
+    {
+      "id": "split",
+      "type": "tool",
+      "tool": { "name": "split_document", "version": "1.0.0" },
+      "inputs": { "document": "$input.document" }
+    },
+    {
+      "id": "read_pages",
+      "type": "agent",
+      "skill": { "name": "reader.extract", "version": 2 },
+      "tools": [ { "name": "rerender_page", "version": "1.0.0" } ],
+      "output_schema": {
+        "type": "object",
+        "required": ["page", "page_type", "confidence"],
+        "properties": {
+          "page": { "type": "integer" },
+          "page_type": { "type": "string" },
+          "author_role": { "type": "string" },
+          "entities": { "type": "object" },
+          "markdown": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      },
+      "limits": { "max_turns": 3, "max_tool_calls": 2 },
+      "inputs": { "page": "$item", "document_id": "$steps.split.document_id" },
+      "for_each": "$steps.split.pages",
+      "max_concurrency": 8
+    },
+    {
+      "id": "build_map",
+      "type": "tool",
+      "tool": { "name": "build_page_map", "version": "1.0.0" },
+      "inputs": { "document_id": "$steps.split.document_id", "pages": "$steps.read_pages" }
+    }
+  ],
+  "memory": {
+    "keys": { "source": "$input.source" },
+    "max_items": 6,
+    "write_episodes": true,
+    "promote_after": 3,
+    "auto_activate": false
+  },
+  "limits": { "max_tokens": 400000, "timeout_s": 900 },
+  "eval_gate": { "eval_set": "reader-golden", "min": { "field_accuracy.pages": 0.9 }, "no_worse_than_published": true }
+}

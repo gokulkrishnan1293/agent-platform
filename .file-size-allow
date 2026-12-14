@@ -1,0 +1,2 @@
+# Files allowed over 100 lines of code, only when unavoidable (docs/13-code-conventions.md).
+# Format: <path> <max lines of code> <one-line reason>. The check fails if a file grows past its max.

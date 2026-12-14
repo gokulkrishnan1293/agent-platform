@@ -1,0 +1,11 @@
+{
+  "skill": "diagnosis.er",
+  "version": 3,
+  "status": "published",
+  "body": "# Diagnoses in an ER record\n\n## Look for\n- The treating provider's final impression and assessment.\n- Whether each condition was evaluated, tested, treated or changed the plan in this visit.\n\n## Decide\n- Code only what the provider documented. \"Rule out\" and \"possible\" are not coded; code the documented symptom.\n- History or medication list alone is not enough.\n\n## Usually on\nED physician note, ED course, final impression, lab results.\n",
+  "sha256": "9f2e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e",
+  "note": "Rule-out wording now explicit after repeated corrections on I21.4.",
+  "created_by": "usr_01JF3K8Z9Q4X2M7N5P6R8S0T1V",
+  "created_at": "2026-12-14T08:00:00Z",
+  "published_at": "2026-12-14T08:30:00Z"
+}

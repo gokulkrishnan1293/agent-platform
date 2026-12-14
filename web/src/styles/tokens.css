@@ -1,0 +1,51 @@
+/* Design tokens from docs/10-ui.md#visual-language. Tailwind generates utilities from them
+   (bg-page, text-ink, border-event-model…). The default palette is cleared so raw colours can't creep in. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-page: #eef0ea;
+  --color-dot: #c9d1c7;
+  --color-surface: #ffffff;
+  --color-card: #fbfbf8;
+  --color-ink: #0b1a14;
+  --color-ink-2: #354940;
+  --color-muted: #4f6159;
+  --color-line: #d7dfd7;
+  --color-line-2: #e4e9e3;
+  --color-chip: #e2e7df;
+  --color-soft: #f3f5f1;
+
+  --color-accent: #0f766e;
+  --color-accent-soft: #ddf3ea;
+  --color-accent-ink: #0f5f4f;
+  --color-link: #0369a1;
+  --color-link-soft: #e7f1f8;
+  --color-link-ink: #0b4a6f;
+  --color-warn: #b45309;
+  --color-warn-soft: #fbefd9;
+  --color-warn-ink: #7a4a06;
+  --color-danger: #b4321e;
+  --color-danger-soft: #fdf1ee;
+  --color-memory: #5b4fc4;
+  --color-memory-soft: #f5f3fc;
+  --color-memory-ink: #3b3486;
+
+  /* Event kinds: one colour per kind wherever a run is drawn. */
+  --color-event-input: #8a958f;
+  --color-event-model: #0f766e;
+  --color-event-tool: #0369a1;
+  --color-event-memory: #5b4fc4;
+  --color-event-evidence: #b45309;
+  --color-event-error: #b4321e;
+  --color-event-output: #0b1a14;
+
+  --shadow-sm: 0 1px 2px #0b1a140a, 0 4px 12px #0b1a1405;
+  --shadow-md: 0 2px 5px #0b1a140a, 0 10px 24px #0b1a1410;
+
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
