@@ -15,8 +15,9 @@ Status is updated in the same change that completes a slice.
 | 7 | **Applications.** Applications, pinning, application memory scope, feedback policy with mapper tool, feedback API, window and `unreviewed` maintenance job. | A consuming system's final answer sent a day later produces corrections in that application's scope only; a second application using the same agent sees none of it. | Done |
 | 8 | **Application workflows.** Application drafts and versions (migration `0007_application_versions`), live version and rollback; workflow of agent and tool steps with `after` (linear, parallel, join); workflow runs with child runs; the application opens in Build like an agent, with Contract and Versions tabs; workflow runs in the run inspector. | In `LLM_MODE=fake`, an application is built in the UI as a tool step feeding two parallel agent steps, joined by the output mapping, published as `0.1.0` and run through `POST /applications/{app}/runs`; the two child runs overlap in time, and the run opens in the inspector with each child run one click away. Feedback for one agent lands in that agent's scope only. After `0.2.0` is published, making `0.1.0` live again makes new runs use it. A worker killed mid-workflow resumes without re-running a child run that succeeded. | In progress: parts 1–8 built; part 9: API check passes, UI check by hand next ([plan](#slice-8-plan)) |
 | 9 | **UI workspace** ([decisions/0018](decisions/0018-ui-workspace.md)). Left menu with Jump to (⌘K) in place of the studio switch; activity tiles on list pages; one object page for agents and applications, applications at `/applications/:name`; Build filling the viewport on a light canvas, with a problems bar and an inspector that follows the selection; changes against live on the application canvas; runs grouped with their child runs; the run inspector's canvas and detail side by side. No API change. | With `make dev` in `LLM_MODE=fake`: every area is reached from the left menu and from ⌘K; at 1440×900 the agent's and the application's Build tab fill the viewport without the page scrolling; choosing a problem in the problems bar selects its node; selecting an event in the run inspector shows its detail without scrolling; a workflow run in the runs list expands to its child runs and each opens in the inspector; slice 8's UI check passes again on the new layout. No file under `services/` or `packages/` changes. | Planned ([plan](#slice-9-plan)) |
-| 10 | **Images.** Agent steps show the images in their inputs to the model, as `image_url` parts through the proxy, with checks and limits; `POST /blobs` sniffs image types and `GET /blobs/{id}`; images on `model_call` events; thumbnails in file pickers and the run inspector ([decisions/0017](decisions/0017-images-to-the-model.md)). | In `LLM_MODE=fake`, an agent built in the UI whose input contract has two image fields runs in the playground on two uploaded PNGs: its `model_call` events list both images with their paths, the inspector shows them as thumbnails, and a test shows both reached the model as labelled `image_url` parts, also inside a `for_each` step over a list of images. A wrong checksum, a mislabelled file, an oversize image and too many images each fail the step with `image_invalid`. | Planned ([plan](#slice-10-plan)) |
-| 11 | **Reference application proof.** ER appeal agents (reader, diagnosis, service, MAR) built through the UI from tools and skills on a synthetic eval set of ~30 cases, composed in the `appeal` application's workflow. | No core code change was needed to build the second and later agents or the `appeal` workflow; memory `frozen` beats memory `off` on the held-out cases on at least one of: F1, tool calls, tokens. | Planned ([plan](#slice-11-plan)) |
+| 10 | **Reasoning and streaming** ([decisions/0019](decisions/0019-reasoning-and-streaming.md)). `model.reasoning` (effort or token budget) on agents and agent steps, sent through LiteLLM; reasoning tokens, summary and full text on `model_call` events; the agent-step loop streams, with unstored `delta` events on the run's SSE stream (a workflow run's carries its child runs'); live model calls and reasoning in the playground and run inspector; Reasoning in the builder's inspector. | In `LLM_MODE=fake`, an agent built in the UI with `reasoning: {effort: medium}` on its agent step runs in the playground: the call's reasoning and text arrive live in the inspector before its `model_call` event, which then shows reasoning tokens, the summary and the full text on **Show full reasoning**; replaying the run shows the same call finished. A consuming system reading `GET /runs/{id}/events` on a workflow run receives its child runs' deltas and then the validated output. A test shows the signed thinking of turn 1 sent back on turn 2. Saving a draft with `budget_tokens` ≥ `max_tokens` or `params.reasoning_effort` is an error; with `MODEL_STREAMING=false` the same run succeeds without deltas. | Planned ([plan](#slice-10-plan)) |
+| 11 | **Images.** Agent steps show the images in their inputs to the model, as `image_url` parts through the proxy, with checks and limits; `POST /blobs` sniffs image types and `GET /blobs/{id}`; images on `model_call` events; thumbnails in file pickers and the run inspector ([decisions/0017](decisions/0017-images-to-the-model.md)). | In `LLM_MODE=fake`, an agent built in the UI whose input contract has two image fields runs in the playground on two uploaded PNGs: its `model_call` events list both images with their paths, the inspector shows them as thumbnails, and a test shows both reached the model as labelled `image_url` parts, also inside a `for_each` step over a list of images. A wrong checksum, a mislabelled file, an oversize image and too many images each fail the step with `image_invalid`. | Planned ([plan](#slice-11-plan)) |
+| 12 | **Reference application proof.** ER appeal agents (reader, diagnosis, service, MAR) built through the UI from tools and skills on a synthetic eval set of ~30 cases, composed in the `appeal` application's workflow. | No core code change was needed to build the second and later agents or the `appeal` workflow; memory `frozen` beats memory `off` on the held-out cases on at least one of: F1, tool calls, tokens. | Planned ([plan](#slice-12-plan)) |
 
 ## Slice 8 plan
 
@@ -87,7 +88,8 @@ Proposed 14 December 2026, to be agreed before any slice 8 code. Spec: [09-appli
 Proposed 15 December 2026, to be agreed before any slice 9 code. Spec: [10-ui.md](10-ui.md),
 [decisions/0018](decisions/0018-ui-workspace.md); mockup reviewed the same day. Web only: no API, database or
 contract change. Starts when slice 8's check has passed (its UI part is checked by hand on the current layout
-first). Comes before images so that slice's thumbnails are built into the new run inspector and file pickers.
+first). Comes before reasoning, streaming and images so their live calls and thumbnails are built into the new run
+inspector and file pickers.
 
 1. **Shell.** `app/shell/`: the left menu (groups, counts, active area, user and database status at its foot), its
    icon form on object pages, stacking at phone width; the studio switch, `StudioPage` and segment switches go.
@@ -117,7 +119,72 @@ first). Comes before images so that slice's thumbnails are built into the new ru
 
 ## Slice 10 plan
 
-Proposed 15 December 2026, to be agreed before any slice 10 code. Was slice 9 until the UI workspace was put first. Spec: [03-agents.md](03-agents.md#images),
+Proposed 15 December 2026, to be agreed before any slice 10 code. Spec: [03-agents.md](03-agents.md#reasoning),
+[08-runs-and-events.md](08-runs-and-events.md#streaming), [10-ui.md](10-ui.md#runs-and-the-run-inspector),
+[decisions/0019](decisions/0019-reasoning-and-streaming.md). Built and checked in `LLM_MODE=fake`. Comes after the UI
+workspace so its live calls are built into the new run inspector. Comes before images and the reference application so
+those agents can use reasoning without breaking slice 12's "no core change" check. `langchain-litellm` 0.12 already
+surfaces `reasoning_content`, keeps and sends back signed `thinking_blocks`, and streams with usage. This slice relies
+on that and tests it rather than re-implementing it.
+
+1. **Contracts and settings.** `ModelSettings.reasoning` (`effort`, `budget_tokens`, `null` to turn off) and the
+   step-over-agent rule (a step's `reasoning` replaces the agent's as a whole); `ModelCallData` gains
+   `reasoning_tokens`, `reasoning_summary`, `reasoning_redacted`; setting `MODEL_STREAMING` (default `true`). Contract
+   tests cover the new example fields. Save-time checks in `authoring/validation`: `budget_tokens` < `max_tokens`
+   (error); `reasoning_effort` or `thinking` in `params` (error); `temperature` or `tool_choice` with `reasoning`
+   (warning). The builder's inspector gets **Reasoning**.
+2. **Factory.** `make_chat_model` sends `budget_tokens` as `thinking` and `effort` alone as `reasoning_effort`. It still
+   accepts `params.reasoning_effort` so versions published earlier run unchanged.
+3. **Reasoning capture.** The callback reads reasoning text from `reasoning_content`, reasoning tokens from
+   `usage_metadata.output_token_details` (falling back to the proxy's `completion_tokens_details`), and redaction from
+   `thinking_blocks`. The full text goes in the event payload and the first 2,000 characters in `reasoning_summary`.
+   The context breakdown estimates replayed thinking under `history`. Fake mode returns reasoning text when the step
+   asks for it.
+4. **Streaming in the loop.** A `runtime/streaming/` area: the loop calls `astream` and adds the chunks together into
+   the final `AIMessage`, with `ainvoke` when `MODEL_STREAMING=false`; a batcher collects reasoning, text and
+   tool-argument fragments and flushes about every 150 ms, split under 8,000 bytes. The runtime gets a `publish`
+   callable from the worker, so `core` stays free of the database. The worker sends with `pg_notify` on the run's
+   channel and the parent run's. No deltas for eval runs.
+5. **API.** The SSE stream tells delta payloads (JSON) from event wake-ups (a `seq`) and forwards deltas as
+   `event: delta` with no `id`. `?after=` never returns them.
+6. **UI.** Live model calls in the run inspector's detail panel and the playground trace (reasoning muted and
+   labelled, visible text, tool calls as their arguments form, **Streaming** marker), replaced by the `model_call`
+   event when it arrives; reasoning on model calls (tokens, summary, **Show full reasoning**, redacted or none);
+   `aria-live` on the streaming text. The publish dialog's "until slice 11" note becomes slice 12.
+7. **Check.** Tests for each part. They include:
+   - a fake run whose recorded deltas join up to the final message's text and `submit_output` arguments
+   - a workflow run's stream carrying a child run's deltas
+   - a two-turn run whose second request carries turn 1's `thinking_blocks`
+   - payload splitting
+   - the save checks
+   - `MODEL_STREAMING=false`
+
+   `uv run python -m scripts.streaming_demo` reads a workflow run's SSE stream through the API as a consuming system
+   would and prints deltas, then the validated output. The UI part is checked by hand.
+8. **Proxy check** (not required for the slice's check; run it once the company proxy and Okta values are in `.env`,
+   [open question 15](open-questions.md)). With `LLM_MODE=proxy`, run the slice's demo agent (an agent step that
+   calls at least one tool before `submit_output`, so there are two or more turns) once with a **Claude** model and
+   once with a **GPT reasoning model** from the proxy's list. Record what happened in this plan and in
+   [03-agents.md](03-agents.md#reasoning). Then answer open question 15's reasoning part.
+
+   | # | Check | Claude: expected | GPT: expected |
+   |---|---|---|---|
+   | 1 | `reasoning: {effort: medium}` runs to `submit_output` | Passes | Passes |
+   | 2 | `model_call` has `reasoning_tokens` > 0 | Yes | Yes |
+   | 3 | Reasoning text: `reasoning_summary` set, **Show full reasoning** loads, reasoning streams live | Yes | Only if the proxy serves the model through OpenAI's Responses API; otherwise none, and the inspector says so |
+   | 4 | Turn 2's request carries turn 1's thinking, and the provider accepts it | Signed `thinking_blocks` sent back | Responses API: reasoning items carried; Chat Completions: nothing to send |
+   | 5 | `reasoning: {budget_tokens: 4000}` with `max_tokens: 16000` | Passes | Dropped or refused, depending on the proxy's `drop_params` |
+   | 6 | `temperature: 0` with reasoning (the save warning) | Refused by the provider | Refused by the provider |
+   | 7 | Deltas arrive for text and `submit_output` arguments | Yes | Yes |
+   | 8 | `tokens_in`, `tokens_out` and `cost_usd` present under streaming, and the same as with `MODEL_STREAMING=false` | Yes | Yes |
+
+   Where a result differs from what is expected, change the spec before the code: rows 3 and 5 decide whether
+   `budget_tokens` needs a save-time warning and whether GPT reasoning text needs a proxy setting.
+
+## Slice 11 plan
+
+Proposed 15 December 2026, to be agreed before any slice 11 code. Was slice 9 until the UI workspace was put first,
+then slice 10 until reasoning and streaming were put before it. Spec: [03-agents.md](03-agents.md#images),
 [04-tools.md](04-tools.md), [decisions/0017](decisions/0017-images-to-the-model.md). Built and checked in
 `LLM_MODE=fake`; it comes before the reference application so that slice's "no core change" check still holds if
 its agents use images.
@@ -141,10 +208,11 @@ its agents use images.
    When the proxy is available ([open question 15](open-questions.md)), one run with an image-capable model; not
    required for the check.
 
-## Slice 11 plan
+## Slice 12 plan
 
 Agreed 14 December 2026 as the slice 8 plan, before application workflows were added; renumbered, with the agents
-now composed in a workflow, again on 15 December 2026 when images became slice 9, and once more the same day when the UI workspace became slice 9 (images 10, this slice 11). Slice 7's check was verified the same day (lint, tests, and the
+now composed in a workflow, again on 15 December 2026 when images became slice 9, and once more the same day when the UI workspace became slice 9 (images 10, this slice 11), and again when reasoning and
+streaming became slice 10 (images 11, this slice 12). Slice 7's check was verified the same day (lint, tests, and the
 application demo: corrections land in `sample_claims` only; a second application linked to the same agent sees none).
 
 **Needs the LiteLLM proxy.** The fake model ignores memory, so "`frozen` beats `off`" can only be shown with a real

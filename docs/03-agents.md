@@ -12,7 +12,7 @@ Contract: [contracts/agent-definition.schema.json](contracts/agent-definition.sc
 | `description` | One or two sentences; shown on cards and to consuming systems. |
 | `input_schema` | JSON Schema for the run input. |
 | `output_schema` | JSON Schema for the run output. May declare item collections (below). |
-| `model` | Default model settings for agent steps: model id as listed by the LiteLLM proxy (picked from its model list), temperature, max tokens, extra params. |
+| `model` | Default model settings for agent steps: model id as listed by the LiteLLM proxy (picked from its model list), temperature, max tokens, [reasoning](#reasoning), extra params. |
 | `steps` | Ordered list of tool steps and agent steps. |
 | `output` | Reference to what becomes the run output. Default: the last step's output. |
 | `memory` | Memory policy: keys, how many items to load, which steps receive them. See [06-memory.md](06-memory.md). |
@@ -64,6 +64,38 @@ A model with a skill and a set of allowed tools. The runtime runs a loop:
 
 Using `submit_output` instead of free-text JSON means the loop has one clear end, the output is always validated,
 and the same code works for every provider LiteLLM supports.
+
+### Reasoning
+
+An agent step can ask the model to reason before it answers ([decisions/0019](decisions/0019-reasoning-and-streaming.md)),
+with `model.reasoning` on the agent or the step:
+
+```yaml
+model: { name: claude-sonnet-5-5, max_tokens: 16000, reasoning: { effort: medium } }
+model: { reasoning: { budget_tokens: 8000 } }       # an explicit budget wins over effort
+```
+
+- `effort` is `low`, `medium` or `high`, and is sent as LiteLLM's `reasoning_effort`. It works on every provider
+  that can reason (Claude, GPT reasoning models, Gemini), so use it by default. `budget_tokens` (at least 1,024) is
+  sent as `thinking: {type: enabled, budget_tokens}` and is only for providers that take a budget (Claude, Gemini).
+  OpenAI has none, and the proxy drops or refuses it. A step's `reasoning` replaces the agent's as a whole.
+  `reasoning: null` on a step turns it off.
+- **What comes back depends on the provider.** Claude returns summarised reasoning text, which streams. GPT reasoning
+  models return reasoning text only when the proxy serves them through OpenAI's Responses API. Through Chat
+  Completions they return only the token count. Either way the step works; the inspector says when there was no
+  reasoning text. Confirmed against the company proxy by slice 10's proxy check
+  ([roadmap](roadmap.md#slice-10-plan)).
+- Reasoning tokens count as output tokens: toward `max_tokens`, the step's token budget and the run's usage.
+- Over several turns the model's signed thinking is sent back with its earlier messages, as providers that check it
+  require. The loop doesn't change: the model still ends with `submit_output`.
+- Each model call records how many tokens went to reasoning, a summary and the full text
+  ([08-runs-and-events.md](08-runs-and-events.md#events)).
+- **Checked on save.** `budget_tokens` must be less than `max_tokens` when both are set (error). Some providers refuse
+  `temperature` or a forced `tool_choice` with reasoning, so either one set together with `reasoning` is a warning.
+  `reasoning_effort` or `thinking` in `params` is an error: use `reasoning`. Versions published before this rule keep
+  working as they are.
+- **Model support.** The proxy's model list doesn't say which models can reason. A model that can't fails the call
+  with the proxy's message ([open question 21](open-questions.md)).
 
 ### Images
 

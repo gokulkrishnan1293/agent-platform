@@ -37,7 +37,7 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 |---|---|---|
 | POST | `/runs` | Start a run: `{agent, version or "draft", input, mode: "playground", session_id?, memory_mode?}` → `202 {run_id}` |
 | GET | `/runs` · `/runs/{id}` | List with filters (`parent_run_id`; top-level runs only by default); one run with output, usage, items, and `children` for a workflow run |
-| GET | `/runs/{id}/events` | SSE with `Last-Event-ID` support and a final `done` event. Use `?after=seq` for up to 250 JSON events |
+| GET | `/runs/{id}/events` | SSE with `Last-Event-ID` support and a final `done` event, plus unstored, provisional `delta` events while a model call streams (a workflow run's stream carries its child runs' deltas; [08-runs-and-events.md](08-runs-and-events.md#streaming)). Use `?after=seq` for up to 250 JSON events (never deltas) |
 | GET | `/runs/{id}/events/{event_id}/payload` | Full event data, including checksummed payloads stored outside Postgres |
 | POST | `/runs/{id}/cancel` | Request cancellation by the worker; cancelling a workflow run cancels its child runs |
 | POST | `/sessions` · `DELETE /sessions/{id}` | Create with `{agent}` or end a playground session. Existing traces remain available |
