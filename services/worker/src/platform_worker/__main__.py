@@ -12,6 +12,7 @@ from platform_core.models import OktaTokenSource
 from platform_core.storage import LocalObjectStore
 from platform_db import get_engine
 from platform_db.checkpoints import checkpoints
+from platform_db.event_loop import loop_factory
 from platform_db.repositories.tools import sync_at_startup
 from platform_worker.feedback import process_feedback
 from platform_worker.maintenance import ensure_maintenance, process_maintenance
@@ -22,11 +23,18 @@ from platform_worker.scoring import process_score
 log = logging.getLogger("platform_worker")
 
 
-async def serve():
-    stop = asyncio.Event()
+def stop_on_signals(stop: asyncio.Event) -> None:
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except NotImplementedError:  # Windows event loops have no signal handlers
+            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
+
+
+async def serve():
+    stop = asyncio.Event()
+    stop_on_signals(stop)
     engine, settings = get_engine(), get_settings()
     sync_at_startup(engine, [tool.definition() for tool in platform_tools.load().all()], log)
     store = LocalObjectStore(settings.blob_dir)
@@ -52,7 +60,7 @@ async def serve():
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    asyncio.run(serve())
+    asyncio.run(serve(), loop_factory=loop_factory())
 
 
 if __name__ == "__main__":

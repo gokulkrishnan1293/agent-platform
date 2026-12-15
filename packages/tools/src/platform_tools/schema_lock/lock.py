@@ -32,7 +32,7 @@ def lock_entries(tools: list[RegisteredTool]) -> dict[str, Entry]:
 
 
 def read_lock(path: Path = LOCK_FILE) -> dict[str, Entry]:
-    return json.loads(path.read_text()) if path.exists() else {}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def updated_lock(current: dict[str, Entry], tools: list[RegisteredTool]) -> dict[str, Entry]:

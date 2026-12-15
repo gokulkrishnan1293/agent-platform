@@ -62,3 +62,15 @@ package and to the web app, and CI checks them.
 
 `make lint` runs the linters and `scripts/check_file_size.py`, which counts code lines in `*.py`, `*.ts` and `*.tsx`
 and enforces the 100-line limit and `.file-size-allow`. CI runs `make lint` on every change.
+
+## Platforms
+
+Tests pass on Linux, macOS and Windows. CI runs the whole suite on Linux and, on macOS and Windows, every test
+not marked `db` (their runners cannot host the Postgres container). To keep it that way:
+
+- Join paths with `pathlib`; compare relative paths as `as_posix()`.
+- Read and write text with `encoding="utf-8"`; files written for git use `newline="\n"` too.
+- No POSIX-only calls (`SIGKILL`, `loop.add_signal_handler` without a fallback, `fork`). To end a process
+  abruptly in a test, use `os._exit`.
+- Async database code runs on `platform_db.event_loop.loop_factory()`, because psycopg cannot use Windows' default
+  loop. The root `conftest.py` does this for tests.

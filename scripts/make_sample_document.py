@@ -13,7 +13,7 @@ SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
 
 
 def build(source: Path, target: Path) -> int:
-    spec = json.loads(source.read_text())
+    spec = json.loads(source.read_text(encoding="utf-8"))
     pdf = FPDF(format="letter")
     pdf.set_creation_date(datetime(2026, 12, 1, tzinfo=UTC))  # fixed, so rebuilding gives the same bytes
     pdf.set_title(spec["title"])
