@@ -31,3 +31,29 @@ jobs:
       - run: make migrate
       - run: make lint
       - run: make test
+
+  # macOS and Windows runners cannot run service containers, so the `db` tests run on Linux only (above).
+  # Runs the commands behind `make setup` and `make test` directly, because Windows runners have no make.
+  test-other-os:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --all-packages
+      - run: npm ci
+        working-directory: web
+      - run: uv run pytest -m "not db"
+      - run: npm test
+        working-directory: web

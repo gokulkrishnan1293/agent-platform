@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-import signal
 import subprocess
 import sys
 
@@ -17,13 +16,15 @@ from scripts.playground_demo import seed
 from .conftest import SAMPLE
 from .test_playground import work
 
-CRASH = """
-import os,signal
+# os._exit ends the process at once, with no cleanup, like a kill, and works the same on every OS.
+KILLED = 70
+CRASH = f"""
+import os
 import platform_core.runtime.loop as loop
 from platform_worker.__main__ import main
 
 def interrupt(*args):
-    os.kill(os.getpid(), signal.SIGKILL)
+    os._exit({KILLED})
 
 loop.make_chat_model=interrupt
 main()
@@ -45,7 +46,7 @@ def test_replacement_worker_resumes_reader(client):
         LLM_MODE="fake",
     )
     first = subprocess.run([sys.executable, "-c", CRASH], env=env, timeout=30, check=False)
-    assert first.returncode == -signal.SIGKILL
+    assert first.returncode == KILLED
     assert client.get(f"/runs/{rid}").json()["status"] == "running"
     # Advance only the scratch job's lease rather than sleeping through the visibility timeout.
     with engine.begin() as db:

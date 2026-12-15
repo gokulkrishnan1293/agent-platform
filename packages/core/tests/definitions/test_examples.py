@@ -17,7 +17,7 @@ LoadExample = Callable[[str], tuple[dict[str, Any], str, Any]]
 
 
 def test_schema_is_valid_draft_2020_12(schema_path: Path) -> None:
-    Draft202012Validator.check_schema(json.loads(schema_path.read_text()))
+    Draft202012Validator.check_schema(json.loads(schema_path.read_text(encoding="utf-8")))
 
 
 def test_every_example_is_in_the_manifest(example_files: list[str], manifest_names: list[str]) -> None:

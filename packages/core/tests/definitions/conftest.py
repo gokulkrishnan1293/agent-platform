@@ -74,7 +74,7 @@ def example() -> Callable[[str], Example]:
 
     def load(name: str) -> Example:
         ref, model = MANIFEST[name]
-        return json.loads((EXAMPLES / f"{name}.json").read_text()), ref, model
+        return json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8")), ref, model
 
     return load
 
@@ -82,7 +82,7 @@ def example() -> Callable[[str], Example]:
 @pytest.fixture(scope="session")
 def schema_errors() -> Callable[[str, Any], list[str]]:
     """Errors from validating an instance against a schema ref, e.g. `feedback.schema.json#/$defs/policy`."""
-    schemas = [json.loads(path.read_text()) for path in schema_files()]
+    schemas = [json.loads(path.read_text(encoding="utf-8")) for path in schema_files()]
     registry: Registry[Any] = Registry().with_resources(
         (schema["$id"], Resource.from_contents(schema)) for schema in schemas
     )

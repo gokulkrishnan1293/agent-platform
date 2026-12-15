@@ -72,8 +72,17 @@ def private_stack():
     stack = Stack(env)
     try:
         _migrate(url)
+        loop = "platform_api.server_loop:new_loop"
         stack.start(
-            "uvicorn", "platform_api:create_app", "--factory", "--port", str(PORT), "--log-level", "warning"
+            "uvicorn",
+            "platform_api:create_app",
+            "--factory",
+            "--loop",
+            loop,
+            "--port",
+            str(PORT),
+            "--log-level",
+            "warning",
         )
         with httpx.Client(base_url=f"http://localhost:{PORT}", timeout=30) as api:
             _wait_for_api(api)

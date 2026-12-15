@@ -22,7 +22,7 @@ dev:
 	@$(MAKE) -j3 api worker web
 
 api:
-	uv run uvicorn platform_api:create_app --factory --reload --port 8000
+	uv run uvicorn platform_api:create_app --factory --loop platform_api.server_loop:new_loop --reload --port 8000
 
 worker:
 	uv run python -m platform_worker

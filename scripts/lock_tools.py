@@ -16,7 +16,7 @@ def main() -> int:
     except LockConflict as conflict:
         print(conflict, file=sys.stderr)
         return 1
-    LOCK_FILE.write_text(json.dumps(lock, indent=2) + "\n")
+    LOCK_FILE.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"locked {len(lock)} tool versions in {LOCK_FILE.name}")
     return 0
 
