@@ -87,8 +87,11 @@ model: { reasoning: { budget_tokens: 8000 } }       # an explicit budget wins ov
   reasoning text. Confirmed against the company proxy by slice 10's proxy check
   ([roadmap](roadmap.md#slice-10-plan)).
 - Reasoning tokens count as output tokens: toward `max_tokens`, the step's token budget and the run's usage.
-- Over several turns the model's signed thinking is sent back with its earlier messages, as providers that check it
-  require. The loop doesn't change: the model still ends with `submit_output`.
+- Each turn's message goes back to the model unchanged, with whatever thinking the library kept. Through the proxy
+  route (`litellm_proxy/`) `langchain-litellm` keeps no signed thinking blocks, because it can't tell which provider
+  sits behind a gateway. Anthropic expects them back when thinking is combined with tool use, so whether Claude
+  reasoning works over several turns depends on the proxy ([open question 24](open-questions.md)). The loop doesn't
+  change: the model still ends with `submit_output`.
 - Each model call records how many tokens went to reasoning, a summary and the full text
   ([08-runs-and-events.md](08-runs-and-events.md#events)).
 - **Checked on save.** `budget_tokens` must be less than `max_tokens` when both are set (error). Some providers refuse

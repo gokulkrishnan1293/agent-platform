@@ -4,10 +4,14 @@ export type JsonSchema = Record<string, unknown>;
 export type ToolRef = { name: string; version: string };
 export type SkillRef = { name: string; version: number | 'draft' };
 
+export type Reasoning = { effort?: 'low' | 'medium' | 'high'; budget_tokens?: number };
+
 export type ModelSettings = {
   name?: string;
   temperature?: number;
   max_tokens?: number;
+  /** null on a step turns off the agent's reasoning. */
+  reasoning?: Reasoning | null;
   params?: Record<string, unknown>;
 };
 

@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     okta_client_id: str | None = None
     okta_client_secret: SecretStr | None = None
     okta_scope: str | None = None
+    model_streaming: bool = True
+    """Stream model calls and send deltas (docs/08-runs-and-events.md#streaming); false calls with ainvoke."""
     blob_dir: Path = Path("var/blobs")
     cors_origins: list[str] = ["http://localhost:5173"]
 

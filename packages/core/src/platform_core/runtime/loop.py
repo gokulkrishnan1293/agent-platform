@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from jsonschema import Draft202012Validator
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 
 from platform_core.config import Settings
 from platform_core.definitions.agents import AgentStep
@@ -15,6 +15,7 @@ from platform_core.runtime.callback import ModelTrace, breakdown
 from platform_core.runtime.context import PREAMBLE, StepContext
 from platform_core.runtime.loop_tools import function
 from platform_core.runtime.state import StepFailure
+from platform_core.runtime.streaming import Publish, call_model
 from platform_core.runtime.trace import Trace
 
 
@@ -28,6 +29,7 @@ async def run_loop(
     ctx: ToolContext,
     settings: Settings,
     tokens: OktaTokenSource,
+    publish: Publish | None = None,
 ) -> Any:
     limits = step.limits or StepLimits()
     messages = list(start.messages)
@@ -47,9 +49,10 @@ async def run_loop(
             skill_sha256=skill["sha256"],
             context=breakdown(messages, PREAMBLE, skill["body"], start.memory_text),
         )
-        message = await chat.ainvoke(messages, config={"callbacks": [callback]})
-        if not isinstance(message, AIMessage):
-            raise StepFailure("invalid_response", "Expected an AI message")
+        header = dict(run_id=ctx.run_id, step_id=trace.step, item_index=trace.index, turn=turn)
+        message = await call_model(
+            chat, messages, callback, stream=settings.model_streaming, publish=publish, header=header
+        )
         event = trace.write("model_call", **callback.data)
         child = replace(trace, parent=event)
         used += callback.data["tokens_in"] + callback.data["tokens_out"]

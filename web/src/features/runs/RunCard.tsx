@@ -5,9 +5,10 @@ import { RunOutput } from './RunOutput';
 import { describeRun } from './describeRun';
 import { duration, live } from './api';
 import { useTrace } from './useTrace';
+import { LiveCalls } from './LiveCalls';
 import { RunStatus, Cancel } from './RunStatus';
 export function RunCard({ id }: { id: string }) {
-  const { run, events, error, offline } = useTrace(id);
+  const { run, events, error, offline, calls } = useTrace(id);
   if (!run) return <p>{error?.message ?? 'Loading run…'}</p>;
   const progress = describeRun(run, events, run.items);
   return (
@@ -37,6 +38,7 @@ export function RunCard({ id }: { id: string }) {
           : 'Run activity · ' + events.length + (events.length === 1 ? ' event' : ' events')}
       </p>
       <RunActivity events={events} status={run.status} />
+      <LiveCalls calls={calls} runId={id} />
       {run.error && (
         <p role="alert" className="text-danger">
           {run.error.message}

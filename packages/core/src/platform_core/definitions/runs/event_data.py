@@ -32,7 +32,12 @@ class ModelCallData(OpenContract):
     context: ContextBreakdown | None = None
     tool_calls_requested: list[str] | None = None
     decision_summary: Annotated[str, Field(max_length=2000)] | None = None
-    """Visible text the model returned with this call, truncated. Not hidden reasoning."""
+    """Visible text the model returned with this call, truncated. Not its reasoning."""
+    reasoning_tokens: NonNegative | None = None
+    """Output tokens spent on reasoning, as the proxy reports them; included in tokens_out."""
+    reasoning_summary: Annotated[str, Field(max_length=2000)] | None = None
+    """The first 2,000 characters of the reasoning text; the full text is in the event payload."""
+    reasoning_redacted: bool | None = None
     cost_usd: Annotated[float, Field(ge=0)] | None = None
 
 

@@ -8,9 +8,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-
-def estimate(value: str) -> int:
-    return (len(value) + 3) // 4
+from platform_core.runtime.reasoning_capture import estimate, reasoning_fields
 
 
 def breakdown(messages: list[BaseMessage], preamble: str, skill: str, memory: str = "") -> dict[str, int]:
@@ -22,6 +20,8 @@ def breakdown(messages: list[BaseMessage], preamble: str, skill: str, memory: st
             history += estimate(str(message.content))
             if isinstance(message, AIMessage):
                 history += estimate(json.dumps(message.tool_calls))
+                if message.additional_kwargs.get("thinking_blocks"):
+                    history += estimate(json.dumps(message.additional_kwargs["thinking_blocks"]))
     return dict(
         preamble=estimate(preamble),
         skill=estimate(skill),
@@ -48,13 +48,14 @@ class ModelTrace(BaseCallbackHandler):
         usage = msg.usage_metadata
         reported = (response.llm_output or {}).get("token_usage") or {}
         text = msg.text
+        reasoning = reasoning_fields(msg, reported)
+        guess = estimate(text + json.dumps(msg.tool_calls)) + reasoning.get("reasoning_tokens", 0)
         self.data.update(
             tokens_in=usage["input_tokens"]
             if usage
             else reported.get("prompt_tokens", sum(self.data["context"].values())),
-            tokens_out=usage["output_tokens"]
-            if usage
-            else reported.get("completion_tokens", estimate(text + json.dumps(msg.tool_calls))),
+            tokens_out=usage["output_tokens"] if usage else reported.get("completion_tokens", guess),
+            **reasoning,
             tool_calls_requested=[c["name"] for c in msg.tool_calls],
             decision_summary=text[:2000],
             duration_ms=int((time.monotonic() - self.start) * 1000),

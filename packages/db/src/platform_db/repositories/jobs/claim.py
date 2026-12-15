@@ -28,6 +28,7 @@ class Claim:
     workflow: bool = False
     children: dict[str, Any] = field(default_factory=dict)
     """Workflow runs: each agent step's snapshot (agent, version, definition hash, skills)."""
+    parent_run_id: str | None = None
 
 
 def claim(db: Session) -> Claim | None:
@@ -98,4 +99,5 @@ def _take(db: Session, job: Job) -> Claim:
         run.memory_mode,
         workflow,
         job.payload.get("children", {}),
+        run.parent_run_id,
     )

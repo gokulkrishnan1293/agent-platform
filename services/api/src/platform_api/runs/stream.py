@@ -32,6 +32,7 @@ def batch(engine, run_id, after):
 
 
 async def stream(engine, run_id, after):
+    """Events from Postgres in seq order; deltas (JSON NOTIFY payloads) forwarded on arrival, never stored."""
     url = engine.url.set(drivername="postgresql").render_as_string(hide_password=False)
     async with await AsyncConnection.connect(url, autocommit=True) as conn:
         await conn.execute(sql.SQL("LISTEN {}").format(sql.Identifier(run_id)))
@@ -45,7 +46,11 @@ async def stream(engine, run_id, after):
             if done:
                 yield "event: done\ndata: {}\n\n"
                 return
-            async for _ in conn.notifies(timeout=3, stop_after=1):
-                break
-            else:
+            heard = False
+            async for note in conn.notifies(timeout=3):
+                heard = True
+                if not note.payload.startswith("{"):
+                    break  # a new event's seq: read it from Postgres
+                yield f"event: delta\ndata: {note.payload}\n\n"
+            if not heard:
                 yield ": keepalive\n\n"

@@ -4,6 +4,7 @@ export type {
   JsonSchema,
   MemoryPolicy,
   ModelSettings,
+  Reasoning,
   RecallTool,
   RememberTool,
   SkillRef,
