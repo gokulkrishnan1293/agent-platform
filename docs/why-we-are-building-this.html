@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why we're building this</title>
+<meta name="claude:search" content="A one-page explainer on why we build our own agent platform rather than using Amazon Bedrock AgentCore alone. It shows the two as layers in a stack, compares them feature by feature, and lists what holds up and what not to claim. Positioning brief, build-versus-buy note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0c0d,#eceef0);--mute:light-dark(#55595f,#9ba0a7);--line:light-dark(#cfd2d6,#2c2f33);--acc:#ff4f00;--aws:light-dark(#7a8089,#5b6068)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 18px;font-weight:700}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 14px}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:60ch}
+.meta{font-size:13px;color:var(--mute);margin-bottom:22px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stack{display:grid;gap:10px}
+.layer{border-radius:10px;padding:16px 18px;display:grid;gap:8px}
+.layer b{font-size:15px}
+.layer small{font-size:13px;opacity:.85}
+.ours{background:var(--ink);color:var(--bg);border-left:6px solid var(--acc)}
+.aws{background:var(--card);border:1px dashed var(--aws)}
+.base{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid currentColor;opacity:.9}
+.ours .chips span:nth-child(-n+3){background:var(--acc);border-color:var(--acc);color:#fff;opacity:1}
+.say{background:var(--ink);color:var(--bg)}
+.say blockquote{margin:0;font-size:clamp(20px,2.4vw,28px);line-height:1.3;max-width:52ch;font-weight:500}
+.say blockquote::before{content:"";display:block;width:48px;height:4px;background:var(--acc);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.card{background:var(--card);border-radius:10px;padding:18px 20px;border:1px solid var(--line)}
+.card .n{color:var(--acc);font-weight:700;font-size:13px}
+.card p{font-size:15px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td:first-child{font-weight:500}
+.only{color:var(--acc);font-weight:500}
+.modes{display:grid;gap:10px}
+.mode{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.mode small{grid-column:2;color:var(--mute);font-size:14px;margin-top:-6px}
+@media(max-width:560px){.mode{grid-template-columns:minmax(0,1fr)}.mode small{grid-column:1}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:64ch}
+.no li::marker{content:"✕  ";color:var(--acc)}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+nav.scroll{display:flex;gap:18px;font-size:14px;padding-block:12px;border-bottom:1px solid var(--line)}
+nav a{flex:none;text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
+.src li{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.tbl thead{display:none}.tbl tr{display:grid;padding-block:10px}.tbl td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8.5em}.tbl td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute);font-weight:400}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap hero">
+  <div>
+    <div class="meta">Positioning note · December 2026 · Agent Platform</div>
+    <h1>We're building the layer above AgentCore, not a copy of it</h1>
+    <p class="lede">AgentCore hosts and monitors agents. Our platform decides what an agent is, whether a version may go live, and how it improves inside each application. That second part doesn't exist off the shelf, and AgentCore can still run what we build.</p>
+  </div>
+  <div class="stack" aria-label="Where each product sits">
+    <div class="layer ours">
+      <b>Agent Platform: define, gate, improve</b>
+      <div class="chips"><span>Eval gate on publish</span><span>Per-application memory</span><span>Item-level review</span><span>Versioned agents as data</span><span>Steps, skills, contracts</span><span>Applications pin versions</span></div>
+    </div>
+    <div class="layer aws">
+      <b>Amazon Bedrock AgentCore: host, connect, observe</b>
+      <div class="chips"><span>Runtime</span><span>Memory</span><span>Gateway</span><span>Identity</span><span>Observability</span><span>Evaluations</span><span>Browser, code sandbox</span></div>
+      <small>Hosting is deferred in our spec, not ruled out (decision 0013)</small>
+    </div>
+    <div class="layer base"><b>Models via company LiteLLM proxy · Postgres</b></div>
+  </div>
+</div>
+</header>
+
+<div class="band" style="padding-block:0"><div class="wrap"><nav class="scroll"><a href="#answer">The answer</a><a href="#why">Why it holds up</a><a href="#compare">Side by side</a><a href="#modes">AgentCore's modes</a><a href="#careful">What not to claim</a><a href="#sources">Sources</a></nav></div></div>
+
+<section class="band say" id="answer"><div class="wrap">
+<blockquote>AgentCore gives us building blocks for running and monitoring agents. We're building the layer that decides what an agent is, whether it may go live, and how it improves inside each application. If we later want AWS hosting, AgentCore can run what we build. They aren't alternatives.</blockquote>
+</div></section>
+
+<section class="band" id="why"><div class="wrap">
+<h2>Five differences that hold up under questioning</h2>
+<div class="grid" id="reasons"></div>
+</div></section>
+
+<section class="band" id="compare" style="padding-top:0"><div class="wrap">
+<h2>Side by side, the parts overlap but the jobs differ</h2>
+<div class="scroll"><table class="tbl">
+<thead><tr><th>Area</th><th>AgentCore</th><th>Agent Platform</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="modes" style="padding-top:0"><div class="wrap two">
+<div>
+<h2>Only one of AgentCore's three modes is close to ours</h2>
+<p>AgentCore creates agents three ways. Its harness shares our idea that an agent is config, not code, but it is roughly model, prompt and tools. Ours adds steps, skills, contracts, the eval gate and applications. Its escape hatch is "drop to code"; ours is "add a tool", so the agent stays versioned and gated.</p>
+</div>
+<div class="modes" id="modebars"></div>
+</div></section>
+
+<section class="band" id="careful" style="padding-top:0"><div class="wrap two">
+<div class="card">
+<h3>What not to claim</h3>
+<ul class="no">
+<li>"AgentCore can't do evals." It can: built-in and custom evaluators, online and on-demand, GA since March 2026.</li>
+<li>"AgentCore can't do memory." It has managed short- and long-term memory.</li>
+<li>"It's cheaper to build." It costs more up front. The case is fit, not cost.</li>
+</ul>
+</div>
+<div class="card">
+<h3>The honest concession</h3>
+<p>If all we needed was to host agents and score them, we should use AgentCore and build nothing. We build because we need the release gate, per-application memory and the human review loop, which we'd have to build on top of AgentCore anyway.</p>
+<p style="margin-top:12px"><span class="only">Open check:</span> whether AgentCore Evaluations can now block deployments natively. On-demand evaluation in CI gets close. If it does, point 1 becomes "we gate on our own eval sets per version and pin versions per application".</p>
+</div>
+</div></section>
+
+<section class="band" id="sources" style="padding-top:0"><div class="wrap">
+<h3>Sources</h3>
+<ul class="src">
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2026/03/agentcore-evaluations-generally-available">AgentCore Evaluations is now generally available</a></li>
+<li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html">AgentCore built-in evaluators</a></li>
+<li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore evaluation types</a></li>
+<li><a href="https://builder.aws.com/content/3KPizpxtEYd5pqtt8dOpZKkdpz7/config-not-code-build-and-deploy-an-ai-agent-on-aws-with-the-agentcore-harness">Config, not code: the AgentCore harness</a></li>
+<li><a href="https://github.com/aws/agentcore-cli/blob/main/docs/commands.md">AgentCore CLI commands</a></li>
+<li>Our spec: <a href="README.md">docs/README.md</a>, <a href="decisions/0013-deferred-from-spec-v2.md">decision 0013</a>, <a href="decisions/0014-ui-direction.md">decision 0014</a></li>
+</ul>
+<p class="meta" style="margin-top:14px">AgentCore details come from AWS docs and builder posts as of December 2026. Check the developer guide before relying on them.</p>
+</div></section>
+
+<script>
+{
+const reasons=[
+["Evals block a release, not just report on it","AgentCore scores traces. We refuse to publish an agent version without a passing eval run, and applications pin versions that passed. AgentCore gives the scorer; the versioning, gate and pinning around it is our platform."],
+["Applications own their agents' memory and feedback","One agent version runs in many applications. Each keeps its own memory, feedback policy and review queue, and lessons never leak between them."],
+["Item-level human review","Reviewers approve or reject individual output items, with lineage and the memory each used. That feedback becomes scoped memory."],
+["Authors build agents without code","Steps, skills and contracts are edited, diffed and versioned in a UI. The AgentCore harness is model, prompt and tools; anything richer means writing code."],
+["Company constraints","Models only through our LiteLLM proxy with Okta, data in Postgres we run, and no tie to one cloud's agent runtime."]
+];
+document.getElementById('reasons').innerHTML=reasons.map((r,i)=>`<div class="card"><div class="n">Reason ${i+1}</div><h3>${r[0]}</h3><p>${r[1]}</p></div>`).join('');
+const rows=[
+["What an agent is","Your code, a container, or a harness config","A versioned definition stored in Postgres, edited in the UI"],
+["Structure","Whatever your framework does; harness is one loop","Tool steps and agent steps, for_each, plus locked steps"],
+["Instructions","System prompt or code","Skills: versioned markdown, reused across agents"],
+["Output","Free-form unless you code checks","Validated against a JSON Schema contract, items tracked"],
+["Evals","Scores live traces or chosen sessions","<span class='only'>Gate:</span> no publish without a passing eval run"],
+["Composition","Separate agents","Applications: workflows of pinned agent versions"],
+["Memory","Managed store attached to the agent","Scoped per playground or application, never shared"],
+["Human review","Not a product feature","<span class='only'>Per-item approve or reject feeding memory</span>"],
+["Hosting at scale","<span class='only'>Serverless, isolated sessions</span>","Our worker; AgentCore hosting deferred"],
+["Identity, Gateway, sandboxes","<span class='only'>Built in</span>","Not built; tools may call a gateway"],
+["Models","Bedrock and other providers","Company LiteLLM proxy only"]
+];
+document.getElementById('rows').innerHTML=rows.map(r=>`<tr><td data-l="Area">${r[0]}</td><td data-l="AgentCore">${r[1]}</td><td data-l="Ours">${r[2]}</td></tr>`).join('');
+const modes=[["Harness (config)",60,"Same idea, much thinner"],["Code (Runtime)",15,"Opposite: the agent is your code"],["Container",5,"Pure hosting"]];
+document.getElementById('modebars').innerHTML='<p class="meta" style="margin:0">Closeness to our platform, rough judgement</p>'+modes.map(m=>`<div class="mode"><b>${m[0]}</b><div class="bar"><i style="width:${m[1]}%"></i></div><small>${m[2]}</small></div>`).join('');
+}
+</script>
+</body>
+</html>

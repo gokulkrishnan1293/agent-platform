@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent platform on AgentCore</title>
+<meta name="claude:search" content="An architecture page for running the agent platform on AWS with Bedrock AgentCore Runtime. A full-width diagram shows browser, API, worker, Aurora Postgres, S3, AgentCore Runtime, Identity and Observability, and the LiteLLM proxy, followed by three flowcharts (mounting the runtime, a run inside a session, mounting and calling a tool), three more for how agents, tools and applications are created and used, the path of one run, which AgentCore services are used, components and sizing, network and IAM, failure handling, the deploy pipeline and the code changes needed. Deployment design, AWS reference architecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0c0d,#eceef0);--mute:light-dark(#55595f,#9ba0a7);--line:light-dark(#cfd2d6,#2c2f33);--acc:#ff4f00;--accs:light-dark(#fff1ea,#2a1a12);--aws:light-dark(#7a8089,#6b7078)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 16px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 18px;font-weight:700}
+h3{font-size:17px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 14px}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:64ch}
+.meta{font-size:13px;color:var(--mute);margin-bottom:20px}
+nav.scroll{display:flex;gap:6px;padding-bottom:4px;margin-top:22px}
+nav a{font-size:14px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:8px 14px;white-space:nowrap;background:var(--card)}
+nav a:hover,nav a:focus-visible{border-color:var(--acc);outline:none}
+figure{margin:0;background:var(--card);border-radius:14px;padding:clamp(10px,2vw,22px)}
+figure .scroll svg{display:block;width:100%;min-width:900px;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:12px;max-width:90ch}
+svg text{fill:currentColor;font-family:Geist,system-ui,sans-serif}
+.alt{background:var(--card)}
+.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;align-items:start}
+.fcs figure{background:var(--card)}.alt .fcs figure,.fcs figure{border:1px solid var(--line)}
+.fcw svg.fc{display:block;width:100%;min-width:300px;max-width:470px;height:auto;margin:0 auto}
+.fcs h3{margin-bottom:10px}
+
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;background:var(--bg);border-radius:10px;padding:14px 16px}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:99px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps li.hot::before{background:var(--acc);color:#fff}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(18px,3vw,36px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td:first-child{font-weight:500}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.yes{background:var(--acc);border-color:var(--acc);color:#fff}
+.later{border-style:dashed}
+code,pre{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:13.5px}
+pre{background:light-dark(#0b0c0d,#0c0d0e);color:#e8eaed;border-radius:10px;padding:16px;margin:0;line-height:1.5}
+.code{position:relative}
+.copy{position:absolute;top:8px;right:8px;font:500 13px Geist,system-ui,sans-serif;background:#2a2d31;color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:36px;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--acc)}
+ul.tight{margin:0 0 14px;padding-left:20px;max-width:72ch}
+ul.tight li{margin-bottom:8px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:8px 0 24px}
+.big div{background:var(--bg);border-radius:10px;padding:14px 16px}
+.big strong{display:block;font-size:30px;line-height:1.1;letter-spacing:-.01em}
+.big strong.a{color:var(--acc)}
+.big span{font-size:14px;color:var(--mute)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.flow span{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:14px}
+.flow i{font-style:normal;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.callout{border-left:4px solid var(--acc);background:var(--accs);padding:14px 18px;border-radius:0 10px 10px 0;margin:0 0 18px;max-width:80ch}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:24px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<div class="meta">Deployment proposal · 15 December 2026 · not yet in the spec: it needs a decision record and a slice before any code</div>
+<h1>Agent platform on Bedrock AgentCore</h1>
+<p class="lede">Run jobs execute in AgentCore Runtime, one microVM session per run. The API, the worker's other jobs, Aurora Postgres and S3 stay ours, and every model call still goes through the company LiteLLM proxy. The job queue, checkpoints and event log don't change, so a run that dies in AgentCore resumes exactly as it does on a laptop today.</p>
+<nav class="scroll" aria-label="Sections">
+<a href="#run">One run</a><a href="#flow">Technical flow</a><a href="#lifecycle">Agents, tools, apps</a><a href="#services">AgentCore services</a><a href="#components">Components</a><a href="#runtime">Runtime contract</a><a href="#network">Network and IAM</a><a href="#failure">Failure and scale</a><a href="#pipeline">Deploy</a><a href="#changes">Repo changes</a>
+</nav>
+</div>
+</header>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1240 710" role="img" aria-label="People and consuming systems reach the API through CloudFront and a load balancer. The API writes runs and jobs to Aurora Postgres. The worker claims run jobs and invokes AgentCore Runtime, which runs the LangGraph graph, calls models only through the LiteLLM proxy with an Okta token from AgentCore Identity, and writes events, checkpoints and blobs back to Aurora and S3.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+</defs>
+
+<!-- zones -->
+<rect x="455" y="170" width="580" height="525" rx="14" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="6 5"/>
+<text x="470" y="192" font-size="12" opacity=".7">VPC · private subnets in 2 AZs</text>
+<rect x="755" y="295" width="270" height="245" rx="12" fill="#ff4f00" fill-opacity=".07" stroke="#ff4f00" stroke-opacity=".6"/>
+<text x="770" y="316" font-size="13" font-weight="700" fill="#ff4f00" style="fill:#ff4f00">Bedrock AgentCore</text>
+<text x="1060" y="180" font-size="12" opacity=".7">Company network</text>
+<text x="20" y="25" font-size="12" opacity=".7">Clients</text>
+<text x="240" y="25" font-size="12" opacity=".7">Edge</text>
+
+<!-- boxes -->
+<g font-size="12">
+<rect x="20" y="40" width="170" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="34" y="66" font-size="14" font-weight="700">People</text><text x="34" y="86" opacity=".75">browser · builder, inspector</text>
+
+<rect x="20" y="200" width="170" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="34" y="226" font-size="14" font-weight="700">Consuming systems</text><text x="34" y="246" opacity=".75">runs · feedback · SSE</text>
+
+<rect x="240" y="40" width="180" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="254" y="66" font-size="14" font-weight="700">CloudFront + S3</text><text x="254" y="86" opacity=".75">static React build</text>
+
+<rect x="240" y="200" width="180" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="254" y="226" font-size="14" font-weight="700">ALB + auth layer</text><text x="254" y="246" opacity=".75">Okta in front · idle 300 s</text>
+
+<rect x="490" y="200" width="200" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="504" y="226" font-size="14" font-weight="700">API · ECS Fargate</text><text x="504" y="246" opacity=".75">FastAPI · never runs agents</text>
+
+<rect x="490" y="340" width="200" height="64" rx="10" fill="none" stroke="currentColor"/>
+<text x="504" y="366" font-size="14" font-weight="700">Worker · ECS Fargate</text><text x="504" y="386" opacity=".75">claims jobs · dispatches runs</text>
+
+<rect x="770" y="328" width="240" height="108" rx="10" fill="#ff4f00" fill-opacity=".14" stroke="#ff4f00" stroke-width="1.6"/>
+<text x="786" y="354" font-size="14" font-weight="700">Runtime</text>
+<text x="786" y="374" opacity=".8">microVM per run session</text>
+<text x="786" y="392" opacity=".8">LangGraph · platform_core</text>
+<text x="786" y="410" opacity=".8">platform_tools in-process</text>
+<text x="786" y="428" opacity=".8">arm64 image from ECR</text>
+
+<rect x="770" y="466" width="115" height="58" rx="10" fill="none" stroke="currentColor"/>
+<text x="782" y="490" font-size="13" font-weight="700">Observability</text><text x="782" y="508" opacity=".75">OTEL → CloudWatch</text>
+
+<rect x="895" y="466" width="115" height="58" rx="10" fill="none" stroke="currentColor"/>
+<text x="907" y="490" font-size="13" font-weight="700">Identity</text><text x="907" y="508" opacity=".75">Okta token vault</text>
+
+<rect x="1060" y="200" width="170" height="64" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+<text x="1074" y="226" font-size="14" font-weight="700">Model providers</text><text x="1074" y="246" opacity=".75">Bedrock and others</text>
+
+<rect x="1060" y="340" width="170" height="64" rx="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+<text x="1074" y="366" font-size="14" font-weight="700">LiteLLM proxy</text><text x="1074" y="386" opacity=".75">the only route to models</text>
+
+<rect x="1060" y="466" width="170" height="58" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+<text x="1074" y="490" font-size="14" font-weight="700">Okta</text><text x="1074" y="508" opacity=".75">client credentials</text>
+
+<rect x="490" y="610" width="360" height="68" rx="10" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.6"/>
+<text x="504" y="636" font-size="14" font-weight="700">Aurora PostgreSQL 16 · pgvector</text>
+<text x="504" y="656" opacity=".8">registry · runs · events · jobs · memory · checkpoints</text>
+
+<rect x="870" y="610" width="140" height="68" rx="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+<text x="884" y="636" font-size="14" font-weight="700">S3 blobs</text>
+<text x="884" y="656" opacity=".75">files · page images</text>
+</g>
+
+<!-- arrows -->
+<g fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)">
+<path d="M190 72H236"/>
+<path d="M330 104V196"/>
+<path d="M190 232H236"/>
+<path d="M420 232H486"/>
+<path d="M490 248H470V644H486"/>
+<path d="M590 404V606"/>
+<path d="M827 436V462"/>
+<path d="M952 436V462"/>
+<path d="M1010 495H1056"/>
+<path d="M1145 340V268"/>
+<path d="M770 420H735V606"/>
+<path d="M735 590H940V606"/>
+</g>
+<g fill="none" stroke="#ff4f00" stroke-width="2.2" marker-end="url(#ao)">
+<path d="M690 372H766"/>
+<path d="M1010 372H1056"/>
+</g>
+
+<!-- arrow labels -->
+<g font-size="11.5" opacity=".85">
+<text x="196" y="64">loads</text>
+<text x="338" y="156">/api/*</text>
+<text x="196" y="224">HTTPS</text>
+<text x="426" y="224">HTTP · SSE</text>
+<text x="462" y="470" transform="rotate(-90 462 470)" text-anchor="middle">rows · enqueue · LISTEN</text>
+<text x="598" y="500">claim job</text>
+<text x="598" y="516">SKIP LOCKED</text>
+<text x="598" y="532">renew lease</text>
+<text x="728" y="515" transform="rotate(-90 728 515)" text-anchor="middle">events · checkpoints · pg_notify</text>
+<text x="842" y="584" text-anchor="middle">blobs</text>
+<text x="1016" y="488">token</text>
+<text x="1153" y="308">routes</text>
+</g>
+<g font-size="11.5" font-weight="500" style="fill:#ff4f00">
+<text x="696" y="362" style="fill:#ff4f00">Invoke</text>
+<text x="1014" y="362" style="fill:#ff4f00">chat</text>
+</g>
+</svg>
+</div>
+<figcaption>Orange is the run path: the worker invokes AgentCore Runtime, and Runtime calls models only through the LiteLLM proxy. Everything stateful (runs, jobs, events, memory, LangGraph checkpoints) stays in Aurora, so AgentCore holds no state the platform depends on. The API also writes uploads to S3 (<code>POST /blobs</code>); that line is left out to keep the drawing readable.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt" id="run">
+<div class="wrap">
+<h2>One run, from request to finished output</h2>
+<ol class="steps">
+<li><div><b>The consuming system starts a run</b><span><code>POST /applications/{app}/runs</code> with <code>{input, case_key}</code>. The API validates, writes the run and a <code>run</code> job in one transaction, returns <code>202 {run_id}</code>, and opens nothing else.</span></div></li>
+<li><div><b>A worker claims the job</b><span><code>SELECT … FOR UPDATE SKIP LOCKED</code>, exactly as today. Feedback, eval scoring, promotion and maintenance jobs still run in the worker itself.</span></div></li>
+<li class="hot"><div><b>The worker invokes AgentCore Runtime</b><span><code>InvokeAgentRuntime</code> signed with the worker's IAM role, payload <code>{job_id, run_id, release}</code>, session id <code>&lt;run_id&gt;-a&lt;attempt&gt;</code> (padded to the 33-character minimum). Runtime accepts and returns at once; the worker is free for the next job.</span></div></li>
+<li class="hot"><div><b>Runtime takes over the lease and builds the graph</b><span>The session reports <code>HealthyBusy</code> on <code>/ping</code> while the run lasts and renews the job's <code>locked_until</code> itself. It builds the LangGraph graph from the pinned agent or application version, resuming from the last checkpoint if there is one.</span></div></li>
+<li class="hot"><div><b>Model calls go through the proxy</b><span>The model factory asks AgentCore Identity for the Okta client-credentials token, then calls <code>litellm_proxy/&lt;model id&gt;</code>. Streaming deltas go out as <code>pg_notify</code> on the run's channel about every 150 ms.</span></div></li>
+<li><div><b>Tools run in the same process</b><span>Tool steps and model tool calls run the registered Python functions in the microVM. Large values and page images go to S3, rows keep the key and checksum.</span></div></li>
+<li><div><b>The API streams it</b><span><code>GET /runs/{id}/events</code> wakes on <code>LISTEN</code>, reads new events from Aurora and forwards deltas; the existing <code>: keepalive</code> comment keeps the ALB and CloudFront connections open.</span></div></li>
+<li><div><b>The run finishes</b><span>Output validated, <code>write_episode</code> runs, <code>run_finished</code> is written, the job is closed, and the session ends. Feedback arriving days later is an ordinary <code>feedback</code> job in the worker.</span></div></li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="flow">
+<div class="wrap">
+<h2>Technical flow: how the runtime is mounted, how a run moves, how a tool is called</h2>
+<p>Read left to right: the first chart happens once per deploy and once per session start, the second once per run, the third every time a step or the model calls a tool. Orange marks what AgentCore or the AWS side adds; everything else is the code that runs under <code>make dev</code> today. Dashed arrows loop back; dashed boxes end the flow.</p>
+<div class="fcs">
+<figure><h3>Mount the runtime</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 1230" role="img" aria-label="Deploying and starting the runtime: CI builds an arm64 image, pushes it to ECR, AgentCore makes a new runtime version, a fake-mode smoke test gates the live endpoint, and each invocation starts a microVM that loads the tools and opens its connections before serving."><defs><marker id="faa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 56V93" marker-end="url(#faa)"/><path d="M150 154V191" marker-end="url(#faa)"/><path d="M150 252V289" marker-end="url(#faa)"/><path d="M150 350V387" marker-end="url(#faa)"/><path d="M150 448V485" marker-end="url(#faa)"/><path d="M150 564V601" marker-end="url(#faa)"/><path d="M275.0 526.0H315" marker-end="url(#faa)"/><path d="M150 662V699" marker-end="url(#faa)"/><path d="M150 742V779" marker-end="url(#faa)"/><path d="M150 840V877" marker-end="url(#faa)"/><path d="M150 938V975" marker-end="url(#faa)"/><path d="M150 1036V1073" marker-end="url(#faa)"/><path d="M150 1134V1171" marker-end="url(#faa)"/></g><rect x="25.0" y="16" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="40.0" font-size="12.5" text-anchor="middle" font-weight="600">Merge to main</text><rect x="25.0" y="96" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="121.0" font-size="12.5" text-anchor="middle" font-weight="600">make lint &amp;&amp; make test</text><text x="150" y="137.0" font-size="12.5" text-anchor="middle">CI on Linux, macOS, Windows</text><rect x="25.0" y="194" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="219.0" font-size="12.5" text-anchor="middle" font-weight="600">Build runtime image</text><text x="150" y="235.0" font-size="12.5" text-anchor="middle">arm64 · uv lockfile · tag = git sha</text><rect x="25.0" y="292" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="317.0" font-size="12.5" text-anchor="middle" font-weight="600">Push to ECR</text><text x="150" y="333.0" font-size="12.5" text-anchor="middle">api and worker images too</text><rect x="25.0" y="390" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="415.0" font-size="12.5" text-anchor="middle" font-weight="600">UpdateAgentRuntime(image)</text><text x="150" y="431.0" font-size="12.5" text-anchor="middle">AgentCore makes version N</text><polygon points="150,488 275.0,526.0 150,564 25.0,526.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="522.0" font-size="12" text-anchor="middle">Smoke invoke on N</text><text x="150" y="538.0" font-size="12" text-anchor="middle">in LLM_MODE=fake passes?</text><text x="156" y="584" font-size="11.5" opacity=".8">yes</text><rect x="318" y="499.0" width="132" height="54" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="384.0" y="522.0" font-size="11.5" text-anchor="middle">live stays on N−1</text><text x="384.0" y="538.0" font-size="11.5" text-anchor="middle">deploy fails</text><text x="280.0" y="520.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="604" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="629.0" font-size="12.5" text-anchor="middle" font-weight="600">Endpoint live → N</text><text x="150" y="645.0" font-size="12.5" text-anchor="middle">running sessions stay on N−1</text><rect x="25.0" y="702" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="726.0" font-size="12.5" text-anchor="middle" font-weight="600">Worker invokes, session run_…-a1</text><rect x="25.0" y="782" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="807.0" font-size="12.5" text-anchor="middle" font-weight="600">AgentCore starts a microVM</text><text x="150" y="823.0" font-size="12.5" text-anchor="middle">pulls image · ENI in private subnet</text><rect x="25.0" y="880" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="905.0" font-size="12.5" text-anchor="middle" font-weight="600">python -m platform_runtime</text><text x="150" y="921.0" font-size="12.5" text-anchor="middle">BedrockAgentCoreApp on :8080</text><rect x="25.0" y="978" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1003.0" font-size="12.5" text-anchor="middle" font-weight="600">platform_tools.load()</text><text x="150" y="1019.0" font-size="12.5" text-anchor="middle">imports every module · @tool registers</text><rect x="25.0" y="1076" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1101.0" font-size="12.5" text-anchor="middle" font-weight="600">Open connections</text><text x="150" y="1117.0" font-size="12.5" text-anchor="middle">RDS Proxy · S3Store · Identity token · saver</text><rect x="25.0" y="1174" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1198.0" font-size="12.5" text-anchor="middle" font-weight="600">/ping Healthy · /invocations served</text></svg></div>
+<figcaption><b>Say it:</b> CI builds one arm64 image and AgentCore makes it a new runtime version. A fake-mode smoke test has to pass before the live endpoint moves to it. Every run then gets its own microVM, which loads the same tool registry and opens the same connections the worker does today.</figcaption></figure>
+<figure><h3>Run inside a session</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 1436" role="img" aria-label="Inside a run session: the invocation is acknowledged, the lease is taken over, the graph is built from the pinned version or resumed from a checkpoint, then tool steps and agent steps run in order; an agent step loops on model calls and tool calls until submit_output validates; finally the output is validated, the episode written and the session ends."><defs><marker id="fba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 56V93" marker-end="url(#fba)"/><path d="M150 172V209" marker-end="url(#fba)"/><path d="M275.0 134.0H315" marker-end="url(#fba)"/><path d="M150 270V307" marker-end="url(#fba)"/><path d="M150 368V405" marker-end="url(#fba)"/><path d="M150 484V521" marker-end="url(#fba)"/><path d="M275.0 446.0H315" marker-end="url(#fba)"/><path d="M384.0 473.0V504.0H153" marker-end="url(#fba)"/><path d="M150 582V619" marker-end="url(#fba)"/><path d="M150 680V717" marker-end="url(#fba)"/><path d="M150 796V833" marker-end="url(#fba)"/><path d="M275.0 758.0H315" marker-end="url(#fba)"/><path d="M384.0 793.0V816.0H153" marker-end="url(#fba)"/><path d="M150 894V931" marker-end="url(#fba)"/><path d="M150 1010V1047" marker-end="url(#fba)"/><path d="M275.0 972.0H315" marker-end="url(#fba)"/><path d="M450 972.0H456V827H153" marker-end="url(#fba)" stroke-dasharray="5 4"/><path d="M150 1126V1163" marker-end="url(#fba)"/><path d="M275.0 1088.0H315" marker-end="url(#fba)"/><path d="M450 1088.0H456V827H153" marker-end="url(#fba)" stroke-dasharray="5 4"/><path d="M150 1242V1279" marker-end="url(#fba)"/><path d="M275.0 1204.0H315" marker-end="url(#fba)"/><path d="M450 1204.0H456V711H153" marker-end="url(#fba)" stroke-dasharray="5 4"/><path d="M150 1340V1377" marker-end="url(#fba)"/></g><rect x="25.0" y="16" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="40.0" font-size="12.5" text-anchor="middle" font-weight="600">/invocations {job_id, run_id, release}</text><polygon points="150,96 275.0,134.0 150,172 25.0,134.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="130.0" font-size="12" text-anchor="middle">release = this</text><text x="150" y="146.0" font-size="12" text-anchor="middle">image&#x27;s git sha?</text><text x="156" y="192" font-size="11.5" opacity=".8">yes</text><rect x="318" y="107.0" width="132" height="54" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="384.0" y="130.0" font-size="11.5" text-anchor="middle">refuse; job</text><text x="384.0" y="146.0" font-size="11.5" text-anchor="middle">retried later</text><text x="280.0" y="128.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="212" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="237.0" font-size="12.5" text-anchor="middle" font-weight="600">Ack and take the lease</text><text x="150" y="253.0" font-size="12.5" text-anchor="middle">/ping HealthyBusy · renew locked_until</text><rect x="25.0" y="310" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="335.0" font-size="12.5" text-anchor="middle" font-weight="600">Load run and pinned version</text><text x="150" y="351.0" font-size="12.5" text-anchor="middle">agent, or application workflow</text><polygon points="150,408 275.0,446.0 150,484 25.0,446.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="442.0" font-size="12" text-anchor="middle">Checkpoint for</text><text x="150" y="458.0" font-size="12" text-anchor="middle">this run?</text><text x="156" y="504" font-size="11.5" opacity=".8">no</text><rect x="318" y="419.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="442.0" font-size="11.5" text-anchor="middle">resume after the</text><text x="384.0" y="458.0" font-size="11.5" text-anchor="middle">last finished node</text><text x="280.0" y="440.0" font-size="11.5" opacity=".8">yes</text><rect x="25.0" y="524" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="549.0" font-size="12.5" text-anchor="middle" font-weight="600">Graph builder compiles</text><text x="150" y="565.0" font-size="12.5" text-anchor="middle">load_memory → steps → validate → episode</text><rect x="25.0" y="622" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="647.0" font-size="12.5" text-anchor="middle" font-weight="600">load_memory (locked)</text><text x="150" y="663.0" font-size="12.5" text-anchor="middle">skipped when memory is off</text><polygon points="150,720 275.0,758.0 150,796 25.0,758.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="754.0" font-size="12" text-anchor="middle">Next step:</text><text x="150" y="770.0" font-size="12" text-anchor="middle">tool or agent?</text><text x="156" y="816" font-size="11.5" opacity=".8">agent</text><rect x="318" y="723.0" width="132" height="70" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="746.0" font-size="11.5" text-anchor="middle">tool step:</text><text x="384.0" y="762.0" font-size="11.5" text-anchor="middle">call the tool</text><text x="384.0" y="778.0" font-size="11.5" text-anchor="middle">(next chart)</text><text x="280.0" y="752.0" font-size="11.5" opacity=".8">tool</text><rect x="25.0" y="836" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="861.0" font-size="12.5" text-anchor="middle" font-weight="600">Call the model via LiteLLM</text><text x="150" y="877.0" font-size="12.5" text-anchor="middle">skill + memory + inputs · deltas stream</text><polygon points="150,934 275.0,972.0 150,1010 25.0,972.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="968.0" font-size="12" text-anchor="middle">Model called</text><text x="150" y="984.0" font-size="12" text-anchor="middle">submit_output?</text><text x="156" y="1030" font-size="11.5" opacity=".8">yes</text><rect x="318" y="937.0" width="132" height="70" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="960.0" font-size="11.5" text-anchor="middle">run the tools</text><text x="384.0" y="976.0" font-size="11.5" text-anchor="middle">it asked for,</text><text x="384.0" y="992.0" font-size="11.5" text-anchor="middle">add results</text><text x="280.0" y="966.0" font-size="11.5" opacity=".8">no</text><polygon points="150,1050 275.0,1088.0 150,1126 25.0,1088.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1084.0" font-size="12" text-anchor="middle">Output fits the</text><text x="150" y="1100.0" font-size="12" text-anchor="middle">step&#x27;s schema?</text><text x="156" y="1146" font-size="11.5" opacity=".8">yes</text><rect x="318" y="1061.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="1084.0" font-size="11.5" text-anchor="middle">errors go</text><text x="384.0" y="1100.0" font-size="11.5" text-anchor="middle">back to model</text><text x="280.0" y="1082.0" font-size="11.5" opacity=".8">no</text><polygon points="150,1166 275.0,1204.0 150,1242 25.0,1204.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1208.0" font-size="12" text-anchor="middle">More steps?</text><text x="156" y="1262" font-size="11.5" opacity=".8">no</text><rect x="318" y="1177.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="1200.0" font-size="11.5" text-anchor="middle">checkpoint,</text><text x="384.0" y="1216.0" font-size="11.5" text-anchor="middle">next step</text><text x="280.0" y="1198.0" font-size="11.5" opacity=".8">yes</text><rect x="25.0" y="1282" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1307.0" font-size="12.5" text-anchor="middle" font-weight="600">validate_output → write_episode</text><text x="150" y="1323.0" font-size="12.5" text-anchor="middle">run_finished event</text><rect x="25.0" y="1380" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1404.0" font-size="12.5" text-anchor="middle" font-weight="600">Close job · complete_async_task</text></svg></div>
+<figcaption><b>Say it:</b> The session acknowledges at once and takes over the job's lease. It builds the graph from the pinned version, or resumes from the last checkpoint. Tool steps always run their tool. Agent steps loop on model and tool calls until <code>submit_output</code> validates. Every node is checkpointed in Aurora.</figcaption></figure>
+<figure><h3>Mount and call a tool</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 1204" role="img" aria-label="How a tool is mounted and called: the @tool decorator registers it when platform_tools loads, the API syncs the registry to the tools table, and a call by name and version checks the input, builds a ToolContext with S3 storage, runs the function in-process under its timeout, stores large results in S3 and writes a tool_call event."><defs><marker id="fca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 56V93" marker-end="url(#fca)"/><path d="M150 154V191" marker-end="url(#fca)"/><path d="M150 252V289" marker-end="url(#fca)"/><path d="M150 350V387" marker-end="url(#fca)"/><path d="M150 448V485" marker-end="url(#fca)"/><path d="M150 564V601" marker-end="url(#fca)"/><path d="M275.0 526.0H315" marker-end="url(#fca)"/><path d="M150 680V717" marker-end="url(#fca)"/><path d="M275.0 642.0H315" marker-end="url(#fca)"/><path d="M150 778V815" marker-end="url(#fca)"/><path d="M150 876V913" marker-end="url(#fca)"/><path d="M150 992V1029" marker-end="url(#fca)"/><path d="M275.0 954.0H315" marker-end="url(#fca)"/><path d="M150 1090V1127" marker-end="url(#fca)"/></g><rect x="25.0" y="16" width="250" height="40" rx="20.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="40.0" font-size="12.5" text-anchor="middle" font-weight="600">@tool(name, version) on a function</text><rect x="25.0" y="96" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="121.0" font-size="12.5" text-anchor="middle" font-weight="600">platform_tools.load() at start</text><text x="150" y="137.0" font-size="12.5" text-anchor="middle">same code in API, worker, runtime</text><rect x="25.0" y="194" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="219.0" font-size="12.5" text-anchor="middle" font-weight="600">Registry entry: name@version</text><text x="150" y="235.0" font-size="12.5" text-anchor="middle">schemas · code_hash · timeout_s</text><rect x="25.0" y="292" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="317.0" font-size="12.5" text-anchor="middle" font-weight="600">API start: sync to tools table</text><text x="150" y="333.0" font-size="12.5" text-anchor="middle">advisory lock · one transaction</text><rect x="25.0" y="390" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="415.0" font-size="12.5" text-anchor="middle" font-weight="600">Step or model asks for</text><text x="150" y="431.0" font-size="12.5" text-anchor="middle">read_page_map@1.0.0</text><polygon points="150,488 275.0,526.0 150,564 25.0,526.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="522.0" font-size="12" text-anchor="middle">name@version in</text><text x="150" y="538.0" font-size="12" text-anchor="middle">the registry?</text><text x="156" y="584" font-size="11.5" opacity=".8">yes</text><rect x="318" y="499.0" width="132" height="54" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="384.0" y="522.0" font-size="11.5" text-anchor="middle">not_found:</text><text x="384.0" y="538.0" font-size="11.5" text-anchor="middle">step fails</text><text x="280.0" y="520.0" font-size="11.5" opacity=".8">no</text><polygon points="150,604 275.0,642.0 150,680 25.0,642.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="638.0" font-size="12" text-anchor="middle">Input fits the</text><text x="150" y="654.0" font-size="12" text-anchor="middle">input model?</text><text x="156" y="700" font-size="11.5" opacity=".8">yes</text><rect x="318" y="615.0" width="132" height="54" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="384.0" y="638.0" font-size="11.5" text-anchor="middle">invalid_input:</text><text x="384.0" y="654.0" font-size="11.5" text-anchor="middle">to model or fail</text><text x="280.0" y="636.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="720" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="745.0" font-size="12.5" text-anchor="middle" font-weight="600">Build ToolContext</text><text x="150" y="761.0" font-size="12.5" text-anchor="middle">run_id · store=S3Store · read_blob · log</text><rect x="25.0" y="818" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="843.0" font-size="12.5" text-anchor="middle" font-weight="600">Run the function in-process</text><text x="150" y="859.0" font-size="12.5" text-anchor="middle">sync ones in a thread, under timeout_s</text><polygon points="150,916 275.0,954.0 150,992 25.0,954.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="950.0" font-size="12" text-anchor="middle">Done in time,</text><text x="150" y="966.0" font-size="12" text-anchor="middle">output valid?</text><text x="156" y="1012" font-size="11.5" opacity=".8">yes</text><rect x="318" y="927.0" width="132" height="54" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="384.0" y="950.0" font-size="11.5" text-anchor="middle">tool_timeout or</text><text x="384.0" y="966.0" font-size="11.5" text-anchor="middle">error event</text><text x="280.0" y="948.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="1032" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1057.0" font-size="12.5" text-anchor="middle" font-weight="600">Large result → S3</text><text x="150" y="1073.0" font-size="12.5" text-anchor="middle">row keeps key and checksum</text><rect x="25.0" y="1130" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1155.0" font-size="12.5" text-anchor="middle" font-weight="600">tool_call event</text><text x="150" y="1171.0" font-size="12.5" text-anchor="middle">called_by step or model</text></svg></div>
+<figcaption><b>Say it:</b> Tools aren't deployed separately. They're Python functions in the runtime image, registered by <code>@tool</code> when the process starts and checked against the <code>tools</code> table. A call runs in the same process, with S3 behind <code>ctx.store</code>, and every call becomes a <code>tool_call</code> event.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="lifecycle">
+<div class="wrap">
+<h2>Platform flows: how an agent, a tool and an application are made and used</h2>
+<p>These three are the platform's own areas, and they work the same on a laptop as on AWS. AgentCore only changes where their runs execute (orange). Each one builds on the one before it:</p>
+<div class="flow"><span><b>Tool</b> · code, versioned with the release</span><i>→ used by</i><span><b>Agent</b> · data, versioned in Postgres, gated by evals</span><i>→ pinned by</i><span><b>Application</b> · workflow, live version, own memory</span></div>
+<div class="fcs">
+<figure><h3>Create and publish an agent</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 910" role="img" aria-label="Agent lifecycle: a new agent starts as an empty draft, is built in the canvas and saved with validation, tried in the playground and evaluated on AgentCore, and is published as an immutable version only when the eval gate is met for the current draft."><defs><marker id="fda" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 74V111" marker-end="url(#fda)"/><path d="M150 172V209" marker-end="url(#fda)"/><path d="M150 270V307" marker-end="url(#fda)"/><path d="M150 386V423" marker-end="url(#fda)"/><path d="M275.0 348.0H315" marker-end="url(#fda)"/><path d="M450 348.0H456V105H153" marker-end="url(#fda)" stroke-dasharray="5 4"/><path d="M150 484V521" marker-end="url(#fda)"/><path d="M150 582V619" marker-end="url(#fda)"/><path d="M150 698V735" marker-end="url(#fda)"/><path d="M275.0 660.0H315" marker-end="url(#fda)"/><path d="M450 660.0H456V105H153" marker-end="url(#fda)" stroke-dasharray="5 4"/><path d="M150 796V833" marker-end="url(#fda)"/></g><rect x="25.0" y="16" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="41.0" font-size="12.5" text-anchor="middle" font-weight="600">New agent</text><text x="150" y="57.0" font-size="12.5" text-anchor="middle">UI or POST /agents · empty draft</text><rect x="25.0" y="114" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="139.0" font-size="12.5" text-anchor="middle" font-weight="600">Build on the canvas</text><text x="150" y="155.0" font-size="12.5" text-anchor="middle">steps · skill · contracts · model</text><rect x="25.0" y="212" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="237.0" font-size="12.5" text-anchor="middle" font-weight="600">Save the draft</text><text x="150" y="253.0" font-size="12.5" text-anchor="middle">PUT /agents/{name}/draft</text><polygon points="150,310 275.0,348.0 150,386 25.0,348.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="344.0" font-size="12" text-anchor="middle">Errors on</text><text x="150" y="360.0" font-size="12" text-anchor="middle">any step?</text><text x="156" y="406" font-size="11.5" opacity=".8">no</text><rect x="318" y="321.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="344.0" font-size="11.5" text-anchor="middle">marked on the</text><text x="384.0" y="360.0" font-size="11.5" text-anchor="middle">node; fix it</text><text x="280.0" y="342.0" font-size="11.5" opacity=".8">yes</text><rect x="25.0" y="426" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="451.0" font-size="12.5" text-anchor="middle" font-weight="600">Try it in the playground</text><text x="150" y="467.0" font-size="12.5" text-anchor="middle">draft run on AgentCore · own memory</text><rect x="25.0" y="524" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="549.0" font-size="12.5" text-anchor="middle" font-weight="600">Eval run on the draft</text><text x="150" y="565.0" font-size="12.5" text-anchor="middle">each case a run on AgentCore</text><polygon points="150,622 275.0,660.0 150,698 25.0,660.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="656.0" font-size="12" text-anchor="middle">Gate met for</text><text x="150" y="672.0" font-size="12" text-anchor="middle">this draft hash?</text><text x="156" y="718" font-size="11.5" opacity=".8">yes</text><rect x="318" y="633.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="656.0" font-size="11.5" text-anchor="middle">gate_not_met:</text><text x="384.0" y="672.0" font-size="11.5" text-anchor="middle">publish refused</text><text x="280.0" y="654.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="738" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="763.0" font-size="12.5" text-anchor="middle" font-weight="600">Publish x.y.z</text><text x="150" y="779.0" font-size="12.5" text-anchor="middle">tool majors → exact · skills pinned</text><rect x="25.0" y="836" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="861.0" font-size="12.5" text-anchor="middle" font-weight="600">Immutable agent version</text><text x="150" y="877.0" font-size="12.5" text-anchor="middle">ready to pin in an application</text></svg></div>
+<figcaption><b>Say it:</b> An agent is data, not code. You build it on the canvas, and every save is validated, with problems shown on the step where they are. You try the draft in the playground and run it against its eval set, both on AgentCore. It publishes only when the gate is met for exactly that draft, and the published version can never change.</figcaption></figure>
+<figure><h3>Add or change a tool</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 910" role="img" aria-label="Tool lifecycle: a tool is a Python function with the @tool decorator; a schema change needs a version bump and a new lock entry; it passes lint and tests in a pull request, is baked into all three images in one release, deployed runtime first, and synced to the tools table when the API starts."><defs><marker id="fea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 74V111" marker-end="url(#fea)"/><path d="M150 172V209" marker-end="url(#fea)"/><path d="M150 288V325" marker-end="url(#fea)"/><path d="M275.0 250.0H315" marker-end="url(#fea)"/><path d="M384.0 285.0V308.0H153" marker-end="url(#fea)"/><path d="M150 386V423" marker-end="url(#fea)"/><path d="M150 502V539" marker-end="url(#fea)"/><path d="M275.0 464.0H315" marker-end="url(#fea)"/><path d="M450 464.0H456V105H153" marker-end="url(#fea)" stroke-dasharray="5 4"/><path d="M150 600V637" marker-end="url(#fea)"/><path d="M150 698V735" marker-end="url(#fea)"/><path d="M150 796V833" marker-end="url(#fea)"/></g><rect x="25.0" y="16" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="41.0" font-size="12.5" text-anchor="middle" font-weight="600">Write a function</text><text x="150" y="57.0" font-size="12.5" text-anchor="middle">platform_tools/&lt;area&gt;/</text><rect x="25.0" y="114" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="139.0" font-size="12.5" text-anchor="middle" font-weight="600">@tool(name, version)</text><text x="150" y="155.0" font-size="12.5" text-anchor="middle">pydantic in and out · ToolContext</text><polygon points="150,212 275.0,250.0 150,288 25.0,250.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="246.0" font-size="12" text-anchor="middle">Input or output</text><text x="150" y="262.0" font-size="12" text-anchor="middle">schema changed?</text><text x="156" y="308" font-size="11.5" opacity=".8">no</text><rect x="318" y="215.0" width="132" height="70" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="238.0" font-size="11.5" text-anchor="middle">bump version;</text><text x="384.0" y="254.0" font-size="11.5" text-anchor="middle">a new major sits</text><text x="384.0" y="270.0" font-size="11.5" text-anchor="middle">beside the old</text><text x="280.0" y="244.0" font-size="11.5" opacity=".8">yes</text><rect x="25.0" y="328" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="353.0" font-size="12.5" text-anchor="middle" font-weight="600">make tools-lock</text><text x="150" y="369.0" font-size="12.5" text-anchor="middle">adds the new name@version</text><polygon points="150,426 275.0,464.0 150,502 25.0,464.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="460.0" font-size="12" text-anchor="middle">make lint &amp;&amp;</text><text x="150" y="476.0" font-size="12" text-anchor="middle">make test pass?</text><text x="156" y="522" font-size="11.5" opacity=".8">yes</text><rect x="318" y="429.0" width="132" height="70" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="452.0" font-size="11.5" text-anchor="middle">schema lock or</text><text x="384.0" y="468.0" font-size="11.5" text-anchor="middle">100-line rule</text><text x="384.0" y="484.0" font-size="11.5" text-anchor="middle">fails the PR</text><text x="280.0" y="458.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="542" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="567.0" font-size="12.5" text-anchor="middle" font-weight="600">Merge: one release</text><text x="150" y="583.0" font-size="12.5" text-anchor="middle">baked into api, worker, runtime</text><rect x="25.0" y="640" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="665.0" font-size="12.5" text-anchor="middle" font-weight="600">Deploy, runtime first</text><text x="150" y="681.0" font-size="12.5" text-anchor="middle">new AgentCore version, then ECS</text><rect x="25.0" y="738" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="763.0" font-size="12.5" text-anchor="middle" font-weight="600">API start: sync tools table</text><text x="150" y="779.0" font-size="12.5" text-anchor="middle">code_hash · missing tools flagged</text><rect x="25.0" y="836" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="861.0" font-size="12.5" text-anchor="middle" font-weight="600">In the catalog and palette</text><text x="150" y="877.0" font-size="12.5" text-anchor="middle">agents pin it when they publish</text></svg></div>
+<figcaption><b>Say it:</b> A tool is code, not data. It's a typed Python function with a version, and a schema change means a version bump, which the lock file enforces. It ships in the same release as everything else, so the API, the worker and the AgentCore runtime always have the same tools, and the catalog shows it after the deploy.</figcaption></figure>
+<figure><h3>Build and run an application</h3><div class="scroll fcw"><svg class="fc" viewBox="0 0 470 1088" role="img" aria-label="Application lifecycle: an application&#x27;s draft is a workflow of pinned agent versions and tool steps; once valid it is published and made live; consuming systems start runs with a case key, each agent step runs as a child run in the same AgentCore session, and feedback sent days later becomes corrections in that application&#x27;s memory only."><defs><marker id="ffa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 74V111" marker-end="url(#ffa)"/><path d="M150 172V209" marker-end="url(#ffa)"/><path d="M150 270V307" marker-end="url(#ffa)"/><path d="M150 386V423" marker-end="url(#ffa)"/><path d="M275.0 348.0H315" marker-end="url(#ffa)"/><path d="M450 348.0H456V105H153" marker-end="url(#ffa)" stroke-dasharray="5 4"/><path d="M150 484V521" marker-end="url(#ffa)"/><path d="M150 582V619" marker-end="url(#ffa)"/><path d="M150 680V717" marker-end="url(#ffa)"/><path d="M150 778V815" marker-end="url(#ffa)"/><path d="M150 876V913" marker-end="url(#ffa)"/><path d="M150 974V1011" marker-end="url(#ffa)"/></g><rect x="25.0" y="16" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="41.0" font-size="12.5" text-anchor="middle" font-weight="600">New application</text><text x="150" y="57.0" font-size="12.5" text-anchor="middle">empty draft</text><rect x="25.0" y="114" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="139.0" font-size="12.5" text-anchor="middle" font-weight="600">Workflow in Build</text><text x="150" y="155.0" font-size="12.5" text-anchor="middle">pinned agents · tool steps · after</text><rect x="25.0" y="212" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="237.0" font-size="12.5" text-anchor="middle" font-weight="600">Set each agent step</text><text x="150" y="253.0" font-size="12.5" text-anchor="middle">memory mode · feedback policy</text><polygon points="150,310 275.0,348.0 150,386 25.0,348.0" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="352.0" font-size="12" text-anchor="middle">Draft valid?</text><text x="156" y="406" font-size="11.5" opacity=".8">yes</text><rect x="318" y="321.0" width="132" height="54" rx="8" fill="none" stroke="currentColor"/><text x="384.0" y="344.0" font-size="11.5" text-anchor="middle">problem shown</text><text x="384.0" y="360.0" font-size="11.5" text-anchor="middle">on the step</text><text x="280.0" y="342.0" font-size="11.5" opacity=".8">no</text><rect x="25.0" y="426" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="451.0" font-size="12.5" text-anchor="middle" font-weight="600">Publish 0.1.0 and make live</text><text x="150" y="467.0" font-size="12.5" text-anchor="middle">ungated · application_agents set</text><rect x="25.0" y="524" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="549.0" font-size="12.5" text-anchor="middle" font-weight="600">POST /applications/{app}/runs</text><text x="150" y="565.0" font-size="12.5" text-anchor="middle">{input, case_key}</text><rect x="25.0" y="622" width="250" height="58" rx="8" fill="#ff4f00" fill-opacity=".12" stroke="#ff4f00" stroke-width="1.3"/><text x="150" y="647.0" font-size="12.5" text-anchor="middle" font-weight="600">Workflow run, one session</text><text x="150" y="663.0" font-size="12.5" text-anchor="middle">child run per agent step</text><rect x="25.0" y="720" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="745.0" font-size="12.5" text-anchor="middle" font-weight="600">Output to the caller</text><text x="150" y="761.0" font-size="12.5" text-anchor="middle">SSE stream or GET /runs/{id}</text><rect x="25.0" y="818" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="843.0" font-size="12.5" text-anchor="middle" font-weight="600">Days later: POST …/feedback</text><text x="150" y="859.0" font-size="12.5" text-anchor="middle">per agent, found by case_key</text><rect x="25.0" y="916" width="250" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="150" y="941.0" font-size="12.5" text-anchor="middle" font-weight="600">Feedback job in the worker</text><text x="150" y="957.0" font-size="12.5" text-anchor="middle">mapper · diff · corrections</text><rect x="25.0" y="1014" width="250" height="58" rx="29.0" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.3"/><text x="150" y="1039.0" font-size="12.5" text-anchor="middle" font-weight="600">Memory in this app&#x27;s scope</text><text x="150" y="1055.0" font-size="12.5" text-anchor="middle">used by its next runs only</text></svg></div>
+<figcaption><b>Say it:</b> An application is a workflow that pins published agent versions. Publishing makes a version live, and making an earlier version live is the rollback. Each run uses the live version, and every agent step runs as a child run in the same AgentCore session. Feedback sent days later turns into corrections in that application's memory, and no other application sees them.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="services">
+<div class="wrap">
+<h2>Use AgentCore for execution and identity; keep the platform's own memory, tools and evals</h2>
+<p>Each AgentCore service we turn down already exists in the platform with rules AgentCore doesn't have: memory scopes that never leak between applications, tools pinned to exact versions with a schema lock, and the eval gate on publishing.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>AgentCore service</th><th>Use</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Runtime</td><td><span class="pill yes">Yes</span></td><td>Isolated microVM per run, sessions up to 8 hours, scales to zero, no cluster for us to run. Replaces the agent-running half of the worker.</td></tr>
+<tr><td>Identity</td><td><span class="pill yes">Yes</span></td><td>Outbound OAuth2 credential provider holds the Okta client secret for the LiteLLM proxy and hands out cached tokens. Inbound: IAM only, so only the worker role can invoke.</td></tr>
+<tr><td>Observability</td><td><span class="pill yes">Yes</span></td><td>OTEL traces and session metrics in CloudWatch for operators. The platform's event log stays the source of truth for the run inspector.</td></tr>
+<tr><td>Memory</td><td><span class="pill">No</span></td><td>Episodes, corrections, lessons, <code>frozen</code> snapshots and scope rules live in Postgres (decisions 0004, 0007, 0020). Two memory stores would break "memory never leaks" and eval reproducibility.</td></tr>
+<tr><td>Gateway</td><td><span class="pill later">Later</span></td><td>Tools are in-process, deterministic and versioned with the release. Gateway becomes useful if we expose the tool library over MCP to agents outside the platform.</td></tr>
+<tr><td>Code Interpreter, Browser</td><td><span class="pill">No</span></td><td>No tool needs them in phase 1. A tool could wrap one later without any core change.</td></tr>
+<tr><td>Evaluations, Policy</td><td><span class="pill">No</span></td><td>The publish gate, scorers and comparison engine are the platform's (decision 0009). Bedrock model access is not granted to the runtime role at all.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="components">
+<div class="wrap">
+<h2>Components and a starting size</h2>
+<div class="big">
+<div><strong>3</strong><span>container images from one build: api, worker, runtime</span></div>
+<div><strong class="a">1</strong><span>stateful service: Aurora PostgreSQL</span></div>
+<div><strong>0</strong><span>provider SDKs added; models stay behind LiteLLM</span></div>
+<div><strong>8 h</strong><span>longest AgentCore session, far above any run today</span></div>
+</div>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Component</th><th>AWS service</th><th>Runs</th><th>Start with</th></tr></thead>
+<tbody>
+<tr><td>Web UI</td><td>S3 + CloudFront</td><td><code>web/</code> Vite build; <code>/api/*</code> behaviour forwards to the ALB, origin read timeout raised</td><td>One distribution</td></tr>
+<tr><td>Auth layer</td><td>ALB listener rules</td><td>Okta OIDC for people, JWT check for consuming systems; passes the user on as a header (open question 7)</td><td>Idle timeout 300 s for SSE</td></tr>
+<tr><td>API</td><td>ECS Fargate service</td><td><code>platform_api</code>: registry, runs, feedback, evals, SSE, tool "Try it"</td><td>2 tasks · 1 vCPU · 2 GB, scale on CPU and open connections</td></tr>
+<tr><td>Worker</td><td>ECS Fargate service</td><td><code>platform_worker</code> with the run executor set to AgentCore; runs feedback, eval scoring, promotion, maintenance</td><td>2 tasks · 0.5 vCPU · 1 GB</td></tr>
+<tr><td>Agent runs</td><td>AgentCore Runtime</td><td>The worker's run path (<code>run_claimed</code>) behind a <code>/invocations</code> entrypoint; one session per run attempt</td><td>One runtime, endpoint <code>live</code>; concurrency quota raised before load</td></tr>
+<tr><td>Database</td><td>Aurora PostgreSQL 16 (Serverless v2)</td><td>All tables, <code>vector</code> extension, LangGraph checkpoints, <code>LISTEN/NOTIFY</code></td><td>0.5–8 ACU, writer + 1 reader in a second AZ</td></tr>
+<tr><td>Connection pooling</td><td>RDS Proxy</td><td>For Runtime sessions only: many short-lived microVMs. The API's <code>LISTEN</code> connections go straight to the writer, since a proxy pins them anyway</td><td>One proxy, IAM auth</td></tr>
+<tr><td>Blobs</td><td>S3 bucket</td><td>A new <code>S3Store</code> beside <code>LocalStore</code>, same <code>ObjectStore</code> protocol</td><td>SSE-KMS, versioning on, no public access</td></tr>
+<tr><td>Secrets</td><td>Secrets Manager + AgentCore Identity</td><td>Database credentials (Secrets Manager); Okta client secret (Identity credential provider)</td><td>Rotation on the database secret</td></tr>
+<tr><td>Images</td><td>ECR</td><td>Three repositories, tagged with the git sha</td><td>Scan on push</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="runtime">
+<div class="wrap">
+<h2>The runtime is a thin entrypoint around code we already have</h2>
+<div class="cols">
+<div>
+<p>AgentCore Runtime runs any arm64 container that answers <code>POST /invocations</code> and <code>GET /ping</code> on port 8080. The entrypoint lives in a new <code>services/runtime</code> package; the run itself is the worker's existing path, so nothing domain-specific and nothing new goes into <code>packages/core</code>.</p>
+<ul class="tight">
+<li><b>Acknowledge, then work.</b> The invocation returns as soon as the run is started; an async task keeps <code>/ping</code> at <code>HealthyBusy</code> so AgentCore doesn't end the session at its 15-minute idle timeout.</li>
+<li><b>Same release everywhere.</b> Tools are code synced to the <code>tools</code> table by the API at start. The payload carries the release (git sha); Runtime refuses a job from a different release, and the job is retried once the deploy settles.</li>
+<li><b>Workflow runs stay whole.</b> A workflow run's child runs execute inside its session, as they do inside one worker today, idempotent on (parent run, step, element).</li>
+<li><b>Cancel still works.</b> The API sets the flag; the session stops at the next node and calls <code>StopRuntimeSession</code> on itself.</li>
+</ul>
+<p class="note">A sketch of the entrypoint, not code in the repo. It uses the <code>bedrock-agentcore</code> runtime package, which is a hosting library, not a model provider SDK.</p>
+</div>
+<div class="code">
+<button class="copy" type="button" id="copy-entry">Copy</button>
+<pre id="entry"><code>"""AgentCore entrypoint: run one claimed job."""
+
+import asyncio
+from bedrock_agentcore.runtime import BedrockAgentCoreApp
+
+from platform_worker.process import run_claimed
+from platform_runtime.context import load, release_matches
+
+app = BedrockAgentCoreApp()
+
+
+@app.entrypoint
+async def invoke(payload, context):
+    if not release_matches(payload["release"]):
+        return {"accepted": False, "reason": "release"}
+    task = app.add_async_task("run", {"job": payload["job_id"]})
+    asyncio.create_task(work(payload["job_id"], task))
+    return {"accepted": True, "session": context.session_id}
+
+
+async def work(job_id, task):
+    try:
+        deps = await load(job_id)   # engine, saver, settings,
+        await run_claimed(**deps)   # tokens, store, the job
+    finally:
+        app.complete_async_task(task)
+
+
+if __name__ == "__main__":
+    app.run()                       # :8080 /invocations, /ping</code></pre>
+</div>
+</div>
+
+<h3 style="margin-top:28px">Settings per service</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Variable</th><th>API</th><th>Worker</th><th>Runtime</th></tr></thead>
+<tbody>
+<tr><td><code>DATABASE_URL</code></td><td>Writer, from Secrets Manager</td><td>Writer</td><td>RDS Proxy endpoint</td></tr>
+<tr><td><code>LLM_MODE</code></td><td><code>proxy</code></td><td><code>proxy</code></td><td><code>proxy</code></td></tr>
+<tr><td><code>LLM_BASE_URL</code></td><td>Proxy (for <code>GET /models</code>)</td><td>Proxy (mapper tools)</td><td>Proxy</td></tr>
+<tr><td><code>OKTA_*</code></td><td>Secrets Manager</td><td>Secrets Manager</td><td>Not set: Identity provider name instead</td></tr>
+<tr><td><code>BLOB_STORE</code>, <code>BLOB_BUCKET</code> (new)</td><td><code>s3</code>, bucket</td><td><code>s3</code>, bucket</td><td><code>s3</code>, bucket</td></tr>
+<tr><td><code>RUN_EXECUTOR</code> (new)</td><td>–</td><td><code>agentcore</code> (default <code>local</code>)</td><td>–</td></tr>
+<tr><td><code>AGENT_RUNTIME_ARN</code>, <code>…_QUALIFIER</code> (new)</td><td>–</td><td>Runtime ARN, endpoint <code>live</code></td><td>–</td></tr>
+<tr><td><code>MODEL_STREAMING</code></td><td>–</td><td>–</td><td><code>true</code></td></tr>
+<tr><td><code>CORS_ORIGINS</code></td><td>CloudFront domain</td><td>–</td><td>–</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="network">
+<div class="wrap">
+<h2>Network and IAM: the runtime role cannot reach a model except through the proxy</h2>
+<div class="cols">
+<div>
+<h3>Network</h3>
+<ul class="tight">
+<li>One VPC, private subnets in two AZs; no public subnets except the ALB's.</li>
+<li>Runtime in <b>VPC mode</b>: its ENIs sit in the private subnets with their own security group.</li>
+<li>Aurora's security group admits 5432 only from the API, worker and runtime groups (runtime through RDS Proxy).</li>
+<li>VPC endpoints: S3 (gateway), ECR API and DKR, CloudWatch Logs, Secrets Manager, STS, <code>bedrock-agentcore</code>. No NAT needed for AWS traffic.</li>
+<li>The LiteLLM proxy and Okta are reached over the company link (Transit Gateway or PrivateLink); if Okta is public, one NAT gateway with egress limited by Network Firewall.</li>
+</ul>
+</div>
+<div>
+<h3>IAM, least privilege</h3>
+<ul class="tight">
+<li><b>Worker task role:</b> <code>bedrock-agentcore:InvokeAgentRuntime</code> on the one runtime ARN; S3 on the blob bucket; its database secret.</li>
+<li><b>Runtime execution role:</b> S3 on the blob bucket; <code>rds-db:connect</code> through the proxy; Identity's workload-token and OAuth2-token actions for the Okta provider only; logs, X-Ray; ECR pull.</li>
+<li><b>No</b> <code>bedrock:InvokeModel</code> on any role. The "models only through LiteLLM" rule becomes something IAM enforces, not only a convention.</li>
+<li><b>API task role:</b> S3 on the blob bucket, its database secret. It never invokes the runtime: the API doesn't run agents.</li>
+<li>Synthetic data only until a data-handling review signs off; KMS keys per environment for Aurora, S3 and logs.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="failure">
+<div class="wrap">
+<h2>Failure and scale: the lease decides who owns a run</h2>
+<p>Decision 0010 already makes the job queue safe for several workers. Moving runs into AgentCore only changes who holds the lease while the run executes.</p>
+<div class="flow"><span>Worker claims job</span><i>→</i><span>Invoke, session <code>…-a1</code></span><i>→</i><span>Runtime renews lease</span><i>→</i><span>microVM lost: lease lapses</span><i>→</i><span>Another worker claims</span><i>→</i><span>Invoke, session <code>…-a2</code></span><i>→</i><span>Resume from checkpoint</span></div>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>What fails</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>A microVM dies mid-run</td><td>Lease lapses; the job is claimed again and invoked with the next attempt's session id; LangGraph resumes from the last checkpoint in Aurora; child runs that succeeded are reused. Counts against <code>max_attempts</code>.</td></tr>
+<tr><td>Invoke is throttled or refused</td><td>The worker releases the job with backoff; the run stays <code>queued</code>. Alarm on throttles: they mean the session quota needs raising.</td></tr>
+<tr><td>A worker task dies after invoking</td><td>Nothing: the session owns the lease and the run continues.</td></tr>
+<tr><td>The proxy is down</td><td>Model calls fail as they do today: retried in the step, then the step fails with the proxy's message. <code>GET /models</code> reports <code>available: false</code>; publishing stays blocked.</td></tr>
+<tr><td>Aurora fails over</td><td>About 30 seconds of writes refused; sessions retry their connection through RDS Proxy; SSE clients reconnect with <code>Last-Event-ID</code> and miss nothing.</td></tr>
+<tr><td>Deploy during runs</td><td>Running sessions keep the old runtime version; new invocations go to the new one through the <code>live</code> endpoint. The release check stops a mixed run.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note" style="margin-top:12px">AWS limits named here (8-hour sessions, 15-minute idle timeout, arm64 images, the 33-character session id minimum, per-account session quotas) are from the AgentCore documentation; check them against the current docs and service quotas for your region before sizing.</p>
+</div>
+</section>
+
+<section class="band alt" id="pipeline">
+<div class="wrap">
+<h2>Deploy: one build, migrations first, runtime before the services</h2>
+<ol class="steps">
+<li><div><b>Check</b><span><code>make lint &amp;&amp; make test</code> on Linux, macOS and Windows, as CI does today.</span></div></li>
+<li><div><b>Build</b><span>Three images from one uv lockfile, tagged with the git sha: <code>api</code> and <code>worker</code> (amd64 or arm64), <code>runtime</code> (arm64, required). Vite build of <code>web/</code>.</span></div></li>
+<li><div><b>Migrate</b><span><code>alembic upgrade head</code> as a one-off ECS task against the writer. Migrations stay backward compatible for one release, so old sessions keep working.</span></div></li>
+<li class="hot"><div><b>Update the runtime</b><span><code>UpdateAgentRuntime</code> with the new image makes a new version; point the <code>live</code> endpoint at it after a smoke invocation in <code>LLM_MODE=fake</code>.</span></div></li>
+<li><div><b>Roll the services</b><span>ECS rolling deploy of API (which syncs tools at start) then worker. UI to S3, CloudFront invalidation.</span></div></li>
+<li><div><b>Infrastructure</b><span>CDK or Terraform in <code>deploy/aws/</code>, one stack per environment (dev, staging, prod); <code>docker-compose.yml</code> stays for local work.</span></div></li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="changes">
+<div class="wrap">
+<h2>What changes in the repo</h2>
+<div class="callout">Spec first, per AGENTS.md: a decision record (<code>0021-deploy-on-agentcore.md</code>), a deployment section in <code>02-architecture.md</code>, new settings in the <code>.env</code> list, and a slice in the roadmap with its "done when" check, agreed before any code.</div>
+<div class="cols">
+<div>
+<h3>Code</h3>
+<ul class="tight">
+<li><code>packages/core/storage/s3_store.py</code>: <code>S3Store</code> implementing <code>ObjectStore</code>; chosen by <code>BLOB_STORE</code>.</li>
+<li><code>packages/core/models/</code>: a token source that asks AgentCore Identity when <code>OKTA_PROVIDER</code> is set, Okta directly otherwise. Same cache-and-refresh contract.</li>
+<li><code>services/worker</code>: a run executor seam, <code>local</code> (today) or <code>agentcore</code> (invoke and release); lease renewal moves with the run.</li>
+<li><code>services/runtime</code> (new): the entrypoint, the release check, its Dockerfile. Each file under 100 lines.</li>
+<li>Dockerfiles for <code>api</code> and <code>worker</code>; <code>/health</code> used as the ECS health check.</li>
+</ul>
+</div>
+<div>
+<h3>Done when, proposed</h3>
+<ul class="tight">
+<li>In a dev account, the slice 8 workflow demo runs through the deployed API with <code>RUN_EXECUTOR=agentcore</code>, and its two child runs overlap.</li>
+<li>Stopping a runtime session mid-run makes the run resume in a new session without re-running a child run that succeeded.</li>
+<li>The run inspector streams deltas through CloudFront and the ALB for a run longer than 5 minutes.</li>
+<li>No role holds <code>bedrock:InvokeModel</code>; an attempt from the runtime is denied.</li>
+<li>Locally, <code>make dev</code> with <code>RUN_EXECUTOR=local</code> behaves exactly as today.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<script>
+{
+  const b = document.getElementById('copy-entry');
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('entry').textContent); b.textContent = 'Copied'; }
+    catch (e) { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  });
+}
+</script>
+</body>
+</html>
