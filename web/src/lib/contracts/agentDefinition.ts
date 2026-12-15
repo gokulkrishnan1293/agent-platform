@@ -42,6 +42,20 @@ export type AgentStep = StepBase & {
 
 export type Step = ToolStep | AgentStep;
 
+/** The memory tools an agent step may be offered (docs/06-memory.md#memory-tools-during-a-task). */
+export type RecallTool = {
+  enabled?: boolean;
+  max_calls?: number;
+  max_items?: number;
+  include_candidates?: boolean;
+};
+export type RememberTool = {
+  enabled?: boolean;
+  max_writes?: number;
+  similarity?: number;
+  activate_after?: number;
+};
+
 export type MemoryPolicy = {
   keys?: Record<string, string>;
   search_from?: string[];
@@ -50,6 +64,8 @@ export type MemoryPolicy = {
   promote_after?: number;
   demote_margin?: number;
   auto_activate?: boolean;
+  recall_tool?: RecallTool;
+  remember_tool?: RememberTool;
 };
 
 export type AgentDefinition = {

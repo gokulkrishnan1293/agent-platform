@@ -33,6 +33,7 @@ export function MemoryList({ scope, items, empty, extra }: Props) {
           busy={review.isPending || edit.isPending}
           onReview={(action) => review.mutate({ id: item.id, action })}
           onEdit={() => setEditing(item)}
+          onUseWording={(text) => edit.mutate({ id: item.id, text })}
           extra={extra?.(item)}
         />
       ))}

@@ -3,7 +3,7 @@
 from typing import Any
 
 from platform_core.ids import IdPrefix, new_id
-from platform_core.memory import find_identifiers
+from platform_core.memory import find_identifiers, text_hash
 from platform_db.models import Memory
 from platform_db.repositories.memory.scope import Scope
 
@@ -31,6 +31,8 @@ def new_item(
         raise IdentifierFound(reasons)
     if reasons:
         text, fields["flag"] = "", "identifier_dropped: " + ", ".join(reasons)
+    if kind in ("lesson", "fact") and text:
+        fields.setdefault("text_hash", text_hash(text))
     return Memory(
         id=new_id(IdPrefix.MEMORY),
         scope_kind=scope.kind,

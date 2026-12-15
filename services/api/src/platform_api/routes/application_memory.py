@@ -18,9 +18,10 @@ def browse(
     db: Db,
     kind: str | None = None,
     status: str | None = None,
+    written_by: str | None = None,
     limit: int = 200,
 ):
     """Readable after an agent is unlinked, too: removing a link never deletes memory."""
     application = find_application(db, name)
     agent = find_agent(db, agent_name)
-    return browse_scope(db, Scope(agent.id, agent.name, application.id), kind, status, limit)
+    return browse_scope(db, Scope(agent.id, agent.name, application.id), kind, status, limit, written_by)

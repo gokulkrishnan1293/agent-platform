@@ -19,8 +19,15 @@ router = APIRouter(tags=["memory"])
 
 
 @router.get("/agents/{name}/memory")
-def browse(name: str, db: Db, kind: str | None = None, status: str | None = None, limit: int = 200):
-    return browse_scope(db, playground_scope(db, name), kind, status, limit)
+def browse(
+    name: str,
+    db: Db,
+    kind: str | None = None,
+    status: str | None = None,
+    written_by: str | None = None,
+    limit: int = 200,
+):
+    return browse_scope(db, playground_scope(db, name), kind, status, limit, written_by)
 
 
 @router.get("/memory/{memory_id}")

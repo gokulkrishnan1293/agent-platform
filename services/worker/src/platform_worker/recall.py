@@ -12,7 +12,7 @@ from platform_db.models import Agent, Memory, Run
 from platform_db.repositories.memory import Scope, recall, recall_frozen, snapshot_of_run
 
 
-def _scope(db: Session, run: Run) -> Scope:
+def scope_of(db: Session, run: Run) -> Scope:
     agent = db.get_one(Agent, run.agent_id)
     return Scope(agent.id, agent.name, run.application_id)
 
@@ -20,7 +20,7 @@ def _scope(db: Session, run: Run) -> Scope:
 def _find(db: Session, run: Run, definition: AgentDefinition, value: dict[str, Any]) -> tuple[str, list]:
     policy = definition.memory or MemoryPolicy()
     keys, terms = task_keys(policy, value), search_terms(policy, value)
-    scope = _scope(db, run)
+    scope = scope_of(db, run)
     if run.memory_mode == "frozen":
         snapshot = snapshot_of_run(db, run.id) or {"scope": scope.label, "items": []}
         found = recall_frozen(snapshot, keys, terms, policy.max_items)

@@ -1,9 +1,10 @@
-"""How an agent uses memory: recall keys, search terms, episodes and promotion."""
+"""How an agent uses memory: recall keys, search terms, episodes, promotion and the memory tools."""
 
 from typing import Annotated
 
 from pydantic import Field
 
+from platform_core.definitions.agents.memory_tools import RecallTool, RememberTool
 from platform_core.definitions.common import Contract, Reference
 
 
@@ -16,3 +17,5 @@ class MemoryPolicy(Contract):
     promote_after: Annotated[int, Field(ge=1)] = 3
     demote_margin: Annotated[int, Field(ge=1)] = 2
     auto_activate: bool = False
+    recall_tool: RecallTool | None = None
+    remember_tool: RememberTool | None = None

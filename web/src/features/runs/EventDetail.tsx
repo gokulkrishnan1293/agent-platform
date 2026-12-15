@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button, CodeBlock } from '../../ui';
 import { duration, payload, title, type TraceEvent } from './api';
 import { MemoryLoaded } from './MemoryLoaded';
+import { MemoryWritten } from './MemoryWritten';
 
 export function EventDetail({
   event,
@@ -73,6 +74,7 @@ export function EventDetail({
         </section>
       )}
       {event.kind === 'memory_read' && <MemoryLoaded data={data} cited={cited} />}
+      {event.kind === 'memory_write' && data.source === 'remember' && <MemoryWritten data={data} />}
       {full.error && <p role="alert">{full.error.message}</p>}
       <CodeBlock value={data} />
       <Button

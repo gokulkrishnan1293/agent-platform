@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from platform_core.memory import find_identifiers
+from platform_core.memory import find_identifiers, text_hash
 from platform_db.models import Memory, MemoryReview
 from platform_db.repositories.memory.items import IdentifierFound, new_item
 from platform_db.repositories.memory.scope import Scope
@@ -44,7 +44,11 @@ def edit(db: Session, item: Memory, text: str, user: str) -> None:
     reasons = find_identifiers(text)
     if reasons:
         raise IdentifierFound(reasons)
-    item.text = text
+    item.text, item.text_hash = text, text_hash(text)
+    proposed = (item.body or {}).get("proposed_texts")
+    if proposed:
+        kept = [p for p in proposed if p.get("text") != text]
+        item.body = dict(item.body or {}) | dict(proposed_texts=kept)
     _audit(db, item, "edit", user, None)
 
 

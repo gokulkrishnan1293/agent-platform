@@ -244,7 +244,8 @@ step. Memory tool calls count towards `max_turns` and the token budget, not towa
   1. **Identifier check** ([below](#identifier-check)). A failure returns `rejected` with reason `identifier_found`;
      nothing is saved, and the model may rephrase.
   2. **Normalise** the text (lower case, punctuation removed, whitespace collapsed) and hash it (`text_hash`).
-  3. **Find a match** among the scope's lessons and facts with status `candidate`, `active` or `retired`, in order:
+  3. **Find a match** among the scope's lessons and facts with status `candidate`, `active` or `retired` whose task
+     keys the run's include (the items that apply to this run, as in recall), in order:
      the item named by `same_as`, if it is in the scope; an item with the same `text_hash`; the item most similar by
      trigram similarity, if it reaches `remember_tool.similarity` (default 0.6).
   4. **On a match:**
@@ -264,8 +265,9 @@ step. Memory tool calls count towards `max_turns` and the token budget, not towa
      reach `active` through a reviewer: unverified reuse costs automatic activation.
 - **Result:** `{result: saved | supported | already_known | rejected, memory_id?, text?, reason?}`, where `text` is
   the matched item's text, so the model sees what is already known.
-- **Log:** a `memory_write` event with `source: remember`, the result, the item id and kind, and how it matched
-  (`same_as`, `hash` or `similar`, with the similarity).
+- **Log:** a `memory_write` event with `source: remember`, the text the agent asked to remember (left out when the
+  identifier check rejected it), the result, the item id and kind, and how it matched (`same_as`, `hash` or
+  `similar`, with the similarity).
 
 ### After it is saved
 
@@ -278,9 +280,9 @@ them ([open question 23](open-questions.md)).
 ### Fake mode
 
 With `LLM_MODE=fake`, when memory tools are offered, the fake model calls `recall_memory` on its first turn with the
-step's input values joined as the query, and cites what it returns. On its second turn it calls `remember` with the
-lesson `"For <task keys>: seen <first input field name>."`. The same keys give the same text, so dedupe, case
-counting and activation can be checked offline. Then it submits as before.
+step's input field names and scalar values joined as the query, and cites what it returns. On its next turn it calls
+`remember` with the lesson `"Lesson about <first input field name>."`. Every case of a step gives the same text, so
+dedupe, case counting and activation can be checked offline. Then it calls its other tools and submits as before.
 
 ## Identifier check
 

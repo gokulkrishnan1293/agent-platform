@@ -1,6 +1,8 @@
 """Structured bodies for memory kinds whose shape is fixed (memory-item.schema.json#/$defs)."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
 
 from platform_core.definitions.common import Id, OpenContract, Timestamp, Usage
 
@@ -44,3 +46,16 @@ class CorrectionBody(OpenContract):
     final_value: dict[str, Any] | None = None
     changed_fields: list[str] | None = None
     producer_step: str | None = None
+
+
+class ProposedText(OpenContract):
+    text: Annotated[str, Field(max_length=300)]
+    run_id: Id
+
+
+class LessonBody(OpenContract):
+    """Lessons and facts; set for items the agent wrote with `remember`."""
+
+    producer_step: str | None = None
+    proposed_texts: Annotated[list[ProposedText], Field(max_length=5)] | None = None
+    """Other wordings from runs that supported it, newest first, for a reviewer to adopt."""

@@ -13,8 +13,8 @@ export function ReviewTab({ agent, skills }: { agent: string; skills: string[] }
     <Panel>
       <h3 className="font-semibold">Candidates to review</h3>
       <p className="mb-4 text-xs text-muted">
-        Lessons promoted from repeated corrections, and lessons sent back for hurting more than helping.
-        Approved ones are shown to the model.
+        Lessons promoted from repeated corrections, lessons the agent wrote during its runs, and lessons sent
+        back for hurting more than helping. Approved ones are shown to the model.
       </p>
       {copy.error && (
         <p role="alert" className="mb-2 text-sm text-danger">

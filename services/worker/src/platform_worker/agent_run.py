@@ -9,6 +9,7 @@ from platform_core.definitions.agents import AgentDefinition
 from platform_core.registry import Deadline, ToolContext
 from platform_core.runtime import Runner, build_graph
 from platform_worker.ledger import emit
+from platform_worker.memory_tools import make_memory_access
 from platform_worker.recall import make_recall
 
 
@@ -31,6 +32,7 @@ async def execute(engine, work, saver, settings, tokens, store):
         settings,
         tokens,
         partial(emit, engine, work, store),
+        memory_access=make_memory_access(engine, work, definition),
     )
     graph = build_graph(definition, runner.execute, saver, make_recall(engine, work, definition, runner))
     config = {"configurable": {"thread_id": work.run_id}, "recursion_limit": 10 + 3 * len(definition.steps)}

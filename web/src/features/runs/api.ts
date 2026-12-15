@@ -59,6 +59,13 @@ export type Data = {
   result_summary?: string;
   scope?: string;
   items?: { memory_id: string; kind?: string; rank?: number; score?: number }[];
+  source?: string;
+  query?: string;
+  text?: string;
+  result?: 'saved' | 'supported' | 'already_known' | 'rejected';
+  reason?: string;
+  matched_by?: string;
+  similarity?: number;
 };
 export type TraceEvent = {
   id: string;

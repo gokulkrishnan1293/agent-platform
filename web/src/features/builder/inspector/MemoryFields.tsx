@@ -1,5 +1,6 @@
 import type { MemoryPolicy } from '../../../lib/contracts';
 import { Field, INPUT_CLASS } from '../../../ui';
+import { MemoryToolFields } from './MemoryToolFields';
 import { NumberInput } from './NumberInput';
 
 type Props = { value: MemoryPolicy | undefined; onChange: (memory: MemoryPolicy) => void };
@@ -16,7 +17,7 @@ const parse = (text: string) =>
       .filter(([k, v]) => k && v),
   ) as Record<string, string>;
 
-/** The agent's memory policy: task keys, search terms, recall size, episodes and promotion (docs/06). */
+/** The agent's memory policy: task keys, search terms, recall size, episodes, promotion, tools (docs/06). */
 export function MemoryFields({ value = {}, onChange }: Props) {
   const set = (patch: Partial<MemoryPolicy>) => onChange({ ...value, ...patch });
   const numbers = [
@@ -73,6 +74,7 @@ export function MemoryFields({ value = {}, onChange }: Props) {
           {label}
         </label>
       ))}
+      <MemoryToolFields value={value} set={set} />
     </fieldset>
   );
 }

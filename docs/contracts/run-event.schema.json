@@ -135,6 +135,7 @@
           }
         },
         "result": { "enum": ["saved", "supported", "already_known", "rejected"], "description": "remember only." },
+        "text": { "type": "string", "maxLength": 300, "description": "What the agent asked to remember; left out when the identifier check rejected it." },
         "reason": { "enum": ["retired", "given_to_this_run", "same_case", "identifier_found", "limit_reached"] },
         "matched_by": { "enum": ["same_as", "hash", "similar"] },
         "similarity": { "type": "number", "minimum": 0, "maximum": 1 }

@@ -8,7 +8,8 @@ from platform_db.models import RunEvent, RunItem
 from platform_db.repositories.runs import append
 
 
-def _loaded(db, run_id: str) -> set[str]:
+def loaded(db, run_id: str) -> set[str]:
+    """Memory ids the run was given: every `memory_read` event, from `load_memory` and `recall_memory`."""
     query = select(RunEvent.data).where(RunEvent.run_id == run_id, RunEvent.kind == "memory_read")
     return {item["memory_id"] for data in db.scalars(query) for item in (data or {}).get("items", [])}
 
@@ -17,7 +18,7 @@ def write_items(db, run, definition, citations) -> None:
     producer = definition.get("output", f"$steps.{definition['steps'][-1]['id']}").split(".")
     source = producer[1] if producer[0] == "$steps" else "input"
     mapped = any(s["id"] == source and s.get("for_each") for s in definition["steps"])
-    loaded = _loaded(db, run.id) if any(any(c) for c in citations.values()) else set()
+    given = loaded(db, run.id) if any(any(c) for c in citations.values()) else set()
     dropped = 0
     for name, spec in item_collections(definition["output_schema"]).items():
         values = run.output
@@ -28,7 +29,7 @@ def write_items(db, run, definition, citations) -> None:
         cited = citations.get(name, [])
         for i in range(len(values)):
             used = cited[i] if i < len(cited) else []
-            kept = list(dict.fromkeys(m for m in used if m in loaded))
+            kept = list(dict.fromkeys(m for m in used if m in given))
             dropped += len(used) - len(kept)
             db.add(
                 RunItem(
