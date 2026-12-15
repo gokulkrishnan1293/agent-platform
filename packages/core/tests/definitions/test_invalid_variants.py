@@ -17,6 +17,13 @@ VARIANTS: dict[str, tuple[str, Mutation]] = {
     "agent_step_no_output_schema": ("agent-diagnosis", change("steps", 0, "output_schema")),
     "agent_version_not_semver": ("agent-reader", change("version", to="1.0")),
     "model_name_null": ("agent-reader", change("model", "name", to=None)),
+    "reasoning_empty": ("agent-diagnosis", change("model", "reasoning", to={})),
+    "reasoning_bad_effort": ("agent-diagnosis", change("model", "reasoning", "effort", to="max")),
+    "reasoning_small_budget": ("agent-diagnosis", change("model", "reasoning", to={"budget_tokens": 100})),
+    "model_call_reasoning_tokens_negative": (
+        "run-event-model-call",
+        change("data", "reasoning_tokens", to=-1),
+    ),
     "skill_version_as_string": ("agent-reader", change("steps", 1, "skill", "version", to="2")),
     "tool_ref_with_dot": ("agent-reader", change("steps", 0, "tool", "name", to="documents.split")),
     "item_collection_no_path": (

@@ -2,12 +2,12 @@ import asyncio
 
 import httpx
 import pytest
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
 from platform_core.config import Settings
 from platform_core.definitions.agents import AgentDefinition
 from platform_core.models import OktaTokenSource
+from platform_core.models.fake_stream import FakeStreamingChat
 from platform_core.registry import Deadline, ToolContext, ToolRegistry
 from platform_core.runtime import Runner, StepFailure
 from platform_core.storage import LocalObjectStore
@@ -52,8 +52,10 @@ def invoke(monkeypatch, tmp_path):
             events.append((kind, data))
             return str(len(events))
 
-        chat = GenericFakeChatModel(messages=iter(replies))
-        monkeypatch.setattr("platform_core.runtime.loop.make_chat_model", lambda *_: chat)
+        queue = iter(replies)
+        monkeypatch.setattr(
+            "platform_core.runtime.loop.make_chat_model", lambda *_: FakeStreamingChat(message=next(queue))
+        )
         with httpx.Client() as client:
             runner = Runner(
                 agent,
@@ -77,7 +79,7 @@ def test_invalid_submission_is_returned_to_model(invoke):
     assert calls[1]["context"]["tool_results"] > 0 and calls[1]["context"]["history"] > 0
     assert calls[0]["model"] == "step" and calls[0]["tokens_out"] == 8
     assert calls[0]["cost_usd"] == 0.01 and len(calls[0]["decision_summary"]) == 2000
-    assert "hidden" not in str(events)
+    assert calls[0]["reasoning_summary"] == "hidden" and calls[0]["reasoning"] == "hidden"
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,7 @@ import type { ModelSettings } from '../../../lib/contracts';
 import { Field } from '../../../ui';
 import { ModelPicker } from './ModelPicker';
 import { NumberInput } from './NumberInput';
+import { ReasoningField } from './ReasoningField';
 
 type Props = {
   prefix: string;
@@ -13,7 +14,7 @@ type Props = {
 const clean = (settings: ModelSettings): ModelSettings =>
   Object.fromEntries(Object.entries(settings).filter(([, v]) => v !== undefined)) as ModelSettings;
 
-/** Model, temperature and max tokens; for a step, blank fields inherit the agent's defaults. */
+/** Model, temperature, max tokens and reasoning; for a step, blank fields inherit the agent's defaults. */
 export function ModelFields({ prefix, value, onChange, inherit }: Props) {
   const set = (patch: ModelSettings) => onChange(clean({ ...value, ...patch }));
   return (
@@ -43,6 +44,12 @@ export function ModelFields({ prefix, value, onChange, inherit }: Props) {
           />
         </Field>
       </div>
+      <ReasoningField
+        prefix={prefix}
+        value={value.reasoning}
+        step={inherit !== undefined}
+        onChange={(reasoning) => set({ reasoning })}
+      />
     </div>
   );
 }

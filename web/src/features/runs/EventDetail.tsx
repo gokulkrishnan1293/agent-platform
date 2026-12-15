@@ -4,6 +4,7 @@ import { Button, CodeBlock } from '../../ui';
 import { duration, payload, title, type TraceEvent } from './api';
 import { MemoryLoaded } from './MemoryLoaded';
 import { MemoryWritten } from './MemoryWritten';
+import { ReasoningDetail } from './ReasoningDetail';
 
 export function EventDetail({
   event,
@@ -48,6 +49,7 @@ export function EventDetail({
           <p className="mt-1 text-sm break-words">{data.decision_summary}</p>
         </section>
       )}
+      <ReasoningDetail data={data} loading={full.isLoading} />
       {data.context && (
         <section className="space-y-2 text-xs">
           <h4 className="font-semibold">Context · estimated tokens</h4>

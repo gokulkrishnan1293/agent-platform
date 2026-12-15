@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CodeBlock, ObjectPage, Tabs } from '../../ui';
 import { useTrace } from './useTrace';
+import { LiveCalls } from './LiveCalls';
 import { RunHeading } from './RunHeading';
 import { Replay } from './Replay';
 import { Timeline } from './Timeline';
@@ -20,7 +21,7 @@ export function Inspector() {
   return <Detail key={id} id={id} />;
 }
 function Detail({ id }: { id: string }) {
-  const { run, events, error, offline } = useTrace(id);
+  const { run, events, error, offline, calls } = useTrace(id);
   const [tab, setTab] = useState<Mode>('Steps');
   const [selected, select] = useState(0);
   useEffect(() => {
@@ -58,7 +59,8 @@ function Detail({ id }: { id: string }) {
               <Suspense fallback={<p className="p-6">Loading graph…</p>}>
                 <Steps {...view} />
               </Suspense>
-              <div className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4">
+              <div className="min-h-0 space-y-4 overflow-y-auto border-l border-line bg-surface p-4">
+                <LiveCalls calls={calls} runId={id} />
                 <SidePanel run={run} events={events} selected={selected} select={select} />
               </div>
             </div>

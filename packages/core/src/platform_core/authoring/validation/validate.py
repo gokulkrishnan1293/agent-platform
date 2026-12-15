@@ -14,6 +14,7 @@ from platform_core.authoring.validation.agent_checks import (
 )
 from platform_core.authoring.validation.catalog import DraftCatalog
 from platform_core.authoring.validation.problem import Problem, error
+from platform_core.authoring.validation.reasoning_checks import reasoning_problems
 from platform_core.authoring.validation.schema_view import SchemaView
 from platform_core.authoring.validation.scope import RefOption, Scope
 from platform_core.authoring.validation.step_checks import check_step, for_each_item
@@ -54,6 +55,7 @@ def validate_draft(definition: dict[str, Any], catalog: DraftCatalog) -> DraftRe
         scope.item = None
         scope.later.discard(step.id)
     problems += model_problems(definition, steps, catalog)
+    problems += reasoning_problems(definition, steps)
     problems += reference_problems(definition, scope) + collection_problems(definition)
     outputs = [o for o in scope.options() if o.ref.startswith("$steps.")]
     return DraftReport(problems, references, outputs)

@@ -1,4 +1,7 @@
 import { apiGet, apiPost } from '../../lib/api';
+import type { Data } from './traceData';
+
+export type { Data } from './traceData';
 export type Run = {
   id: string;
   agent?: string;
@@ -43,29 +46,6 @@ export type RunChild = {
   run_id: string;
   agent: string;
   status: string;
-};
-export type Data = {
-  type?: string;
-  tool?: string;
-  model?: string;
-  status?: string;
-  message?: string;
-  decision_summary?: string;
-  context?: Record<string, number>;
-  skill?: { name: string; version: number | string };
-  tokens_in?: number;
-  tokens_out?: number;
-  args?: Record<string, unknown>;
-  result_summary?: string;
-  scope?: string;
-  items?: { memory_id: string; kind?: string; rank?: number; score?: number }[];
-  source?: string;
-  query?: string;
-  text?: string;
-  result?: 'saved' | 'supported' | 'already_known' | 'rejected';
-  reason?: string;
-  matched_by?: string;
-  similarity?: number;
 };
 export type TraceEvent = {
   id: string;

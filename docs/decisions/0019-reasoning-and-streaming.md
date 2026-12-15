@@ -8,10 +8,12 @@ ask for it through `params.reasoning_effort`, the reasoning was dropped ("hidden
 and every model call was made with `ainvoke`. A `model_call` event therefore appeared only once the whole call had
 finished, and nobody could see what a long reasoning call was doing while it ran.
 
-`langchain-litellm` 0.12 already does the hard parts: it surfaces reasoning text as
-`additional_kwargs["reasoning_content"]`, keeps signed `thinking_blocks` and sends them back on the next turn (which
-Anthropic requires when thinking is combined with tool use), and streams with `stream_options.include_usage` so token
-counts and cost survive streaming.
+`langchain-litellm` 0.12 already does most of it: it surfaces reasoning text as
+`additional_kwargs["reasoning_content"]` and reasoning tokens in the usage details, and streams with
+`stream_options.include_usage` so token counts and cost survive streaming. It also keeps signed `thinking_blocks` and
+sends them back on the next turn, which Anthropic requires when thinking is combined with tool use, but only on routes
+it can place. Building this slice showed that `litellm_proxy/`, the platform's only route, is not one of them
+([open question 24](../open-questions.md)).
 
 ## Decision
 - **Reasoning is a model setting.** `model.reasoning: {effort, budget_tokens}` on an agent or an agent step. The model

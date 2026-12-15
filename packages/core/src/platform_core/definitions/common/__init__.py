@@ -4,7 +4,7 @@ from platform_core.definitions.common.base import Contract, OpenContract
 from platform_core.definitions.common.blob_ref import BlobRef
 from platform_core.definitions.common.compare import CollectionCompare, Comparator, ComparatorOptions
 from platform_core.definitions.common.limits import StepLimits
-from platform_core.definitions.common.model_settings import ModelSettings
+from platform_core.definitions.common.model_settings import ModelSettings, Reasoning, effective_model
 from platform_core.definitions.common.refs import SkillRef, ToolRef
 from platform_core.definitions.common.scalars import (
     Id,
@@ -33,6 +33,7 @@ __all__ = [
     "MajorOrSemver",
     "ModelSettings",
     "OpenContract",
+    "Reasoning",
     "Reference",
     "Semver",
     "Sha256",
@@ -46,4 +47,5 @@ __all__ = [
     "Usage",
     "ValueOrReference",
     "VersionOrDraft",
+    "effective_model",
 ]

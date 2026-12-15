@@ -5,13 +5,14 @@ from typing import Any
 
 from platform_core.config import Settings
 from platform_core.definitions.agents import AgentDefinition, Step, ToolStep, item_collections
-from platform_core.definitions.common import ModelSettings, ToolRef
+from platform_core.definitions.common import ToolRef, effective_model
 from platform_core.models import OktaTokenSource
 from platform_core.registry import RegisteredTool, ToolContext, ToolRegistry
 from platform_core.runtime.context import step_context
 from platform_core.runtime.loop import run_loop
 from platform_core.runtime.memory_tools import MemoryAccess
 from platform_core.runtime.state import StepFailure
+from platform_core.runtime.streaming import Publish
 from platform_core.runtime.trace import Emit, Trace
 
 
@@ -28,6 +29,8 @@ class Runner:
     """Items `load_memory` recalled for this run; restored from the checkpoint on resume."""
     memory_access: MemoryAccess | None = None
     """The memory tools for this run; None when none is offered."""
+    publish: Publish | None = None
+    """Sends model-call deltas to the run's listeners; None when nobody may see them (eval runs)."""
 
     def lookup(self, ref: ToolRef) -> RegisteredTool:
         tool = self.registry.get(ref.name, ref.version)
@@ -58,10 +61,7 @@ class Runner:
     async def _invoke(self, step: Step, args: dict[str, Any], trace: Trace) -> Any:
         if isinstance(step, ToolStep):
             return await trace.tool(self.lookup(step.tool), args, self.context, "step")
-        base = self.definition.model
-        own = step.model or ModelSettings()
-        params = {**(base.params or {}), **(own.params or {})}
-        model = ModelSettings.model_validate(base.to_json() | own.to_json() | {"params": params})
+        model = effective_model(self.definition.model, step.model)
         tools = {ref.name: self.lookup(ref) for ref in step.tools or []}
         collections = item_collections(self.definition.output_schema)
         skill = self.skills[step.id]
@@ -77,4 +77,5 @@ class Runner:
                 self.context,
                 self.settings,
                 self.tokens,
+                self.publish,
             )

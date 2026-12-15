@@ -20,7 +20,11 @@ def append(db, run, kind, data, step=None, index=None, parent=None, store=None):
         key = blob_key(blob_id)
         store.put(key, raw)
         sha = hashlib.sha256(raw).hexdigest()
-        data = {k: v for k, v in data.items() if k not in ("args", "result", "output", "inputs", "data")}
+        data = {
+            k: v
+            for k, v in data.items()
+            if k not in ("args", "result", "output", "inputs", "data", "reasoning")
+        }
         record_blob(db, blob_id, key, sha, len(raw), "application/json")
     event = EventWriter(db, run.id, last + 1).write(kind, data, data.get("duration_ms"))
     event.step_id, event.item_index, event.parent_id = step, index, parent
