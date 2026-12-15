@@ -70,7 +70,10 @@
           }
         },
         "tool_calls_requested": { "type": "array", "items": { "type": "string" } },
-        "decision_summary": { "type": "string", "maxLength": 2000, "description": "Visible text the model returned with this call (its stated reason for the next action), truncated. Not hidden reasoning." },
+        "decision_summary": { "type": "string", "maxLength": 2000, "description": "Visible text the model returned with this call (its stated reason for the next action), truncated. Not its reasoning." },
+        "reasoning_tokens": { "type": "integer", "minimum": 0, "description": "Output tokens spent on reasoning, as the proxy reports them; included in tokens_out." },
+        "reasoning_summary": { "type": "string", "maxLength": 2000, "description": "The first 2,000 characters of the reasoning text the provider returned. The full text is in the event payload." },
+        "reasoning_redacted": { "type": "boolean", "description": "The provider withheld some or all of the reasoning text." },
         "cost_usd": { "type": ["number", "null"], "minimum": 0, "description": "Cost the proxy reported for this call; null if none." }
       }
     },

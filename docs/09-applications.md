@@ -118,7 +118,10 @@ output:
 
 The consuming system calls `POST /applications/{app}/runs` with `{input, case_key}`; the live version's workflow
 runs. `case_key` is required: it is how the final answer finds the runs later. Results are fetched with
-`GET /runs/{id}` or streamed.
+`GET /runs/{id}` or streamed from `GET /runs/{id}/events`. A consuming system that wants output early can read the
+stream's `delta` events, which include its child runs' model output as it arrives. Deltas are provisional and
+unvalidated; the run's output is validated, so a consumer that acts on deltas accepts what validation might still
+refuse ([08-runs-and-events.md](08-runs-and-events.md#streaming)).
 
 The UI starts the same run with **Run** in the application header ([10-ui.md](10-ui.md#run-dialog)). It is an
 ordinary application run of the live version: it uses and writes the application's memory, and its episodes wait

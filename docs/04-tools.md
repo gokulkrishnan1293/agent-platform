@@ -1,7 +1,8 @@
 # 4. Tools
 
 A tool is a deterministic Python function in the framework. It is written once and used two ways: as a **tool step**
-(always runs) or as a tool an **agent step** may call (the model decides). Contract:
+(always runs) or as a tool an **agent step** may call (the model decides). How-to with a template and checklist:
+[packages/tools/README.md](../packages/tools/README.md). Contract:
 [contracts/tool-definition.schema.json](contracts/tool-definition.schema.json).
 
 ## Writing a tool

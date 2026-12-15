@@ -12,10 +12,12 @@
     "model": "claude-sonnet-5-5",
     "turn": 4,
     "tokens_in": 2037,
-    "tokens_out": 25,
+    "tokens_out": 437,
     "skill": { "name": "diagnosis.er", "version": 3 },
     "skill_sha256": "9f2e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e",
     "context": { "preamble": 420, "skill": 387, "memory": 120, "inputs": 190, "tool_results": 735, "history": 185 },
-    "tool_calls_requested": ["lookup_code"]
+    "tool_calls_requested": ["lookup_code"],
+    "reasoning_tokens": 412,
+    "reasoning_summary": "The discharge summary lists chest pain with a negative troponin; the code should come from the R07 range, not I21."
   }
 }

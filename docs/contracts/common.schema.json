@@ -46,7 +46,17 @@
         "name": { "type": "string", "description": "Model id exactly as the LiteLLM proxy's model list returns it (it may or may not carry a provider prefix). Opaque to the platform; the runtime calls it as litellm_proxy/<name>." },
         "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
         "max_tokens": { "type": "integer", "minimum": 1 },
-        "params": { "type": "object", "description": "Extra provider params passed through LiteLLM." }
+        "reasoning": {
+          "type": ["object", "null"],
+          "description": "Ask the model to reason before it answers. Sent through LiteLLM as thinking (budget_tokens) or reasoning_effort (effort alone). null on a step turns off the agent's.",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "effort": { "enum": ["low", "medium", "high"] },
+            "budget_tokens": { "type": "integer", "minimum": 1024, "description": "Wins over effort. Must be less than max_tokens when both are set (checked on save)." }
+          }
+        },
+        "params": { "type": "object", "description": "Extra provider params passed through LiteLLM. Not reasoning_effort or thinking: use reasoning." }
       }
     },
     "step_limits": {
