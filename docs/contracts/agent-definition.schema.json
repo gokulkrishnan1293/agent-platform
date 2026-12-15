@@ -93,7 +93,29 @@
         "write_episodes": { "type": "boolean", "default": true },
         "promote_after": { "type": "integer", "minimum": 1, "default": 3 },
         "demote_margin": { "type": "integer", "minimum": 1, "default": 2 },
-        "auto_activate": { "type": "boolean", "default": false }
+        "auto_activate": { "type": "boolean", "default": false },
+        "recall_tool": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The runtime tool recall_memory: the agent searches its memory scope mid-task.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "max_calls": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3, "description": "Per step, per for_each element." },
+            "max_items": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 },
+            "include_candidates": { "type": "boolean", "default": false, "description": "Also return candidate lessons and facts, labelled unverified." }
+          }
+        },
+        "remember_tool": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The runtime tool remember: the agent writes lessons and facts, deduplicated within the scope.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "max_writes": { "type": "integer", "minimum": 1, "maximum": 10, "default": 2, "description": "Per step, per for_each element." },
+            "similarity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.6, "description": "pg_trgm similarity at which a text counts as an existing item." },
+            "activate_after": { "type": "integer", "minimum": 0, "default": 3, "description": "Distinct cases that activate an agent-written candidate; 0 means only a reviewer activates." }
+          }
+        }
       }
     },
     "eval_gate": {

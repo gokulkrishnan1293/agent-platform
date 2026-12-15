@@ -15,7 +15,7 @@ Contract: [contracts/agent-definition.schema.json](contracts/agent-definition.sc
 | `model` | Default model settings for agent steps: model id as listed by the LiteLLM proxy (picked from its model list), temperature, max tokens, [reasoning](#reasoning), extra params. |
 | `steps` | Ordered list of tool steps and agent steps. |
 | `output` | Reference to what becomes the run output. Default: the last step's output. |
-| `memory` | Memory policy: keys, how many items to load, which steps receive them. See [06-memory.md](06-memory.md). |
+| `memory` | Memory policy: keys, how many items to load, which steps receive them, and the memory tools. See [06-memory.md](06-memory.md). |
 | `limits` | Run-wide limits: total tokens, wall-clock timeout. |
 | `eval_gate` | Which eval set and pass criteria a draft must meet before it can be published. |
 
@@ -42,7 +42,8 @@ A model with a skill and a set of allowed tools. The runtime runs a loop:
 1. Build the context: platform preamble + skill body + "What you've learned" (memory, if this step receives it) +
    the step inputs as JSON, followed by any [images](#images) in them.
 2. Call the model with the allowed tools **plus `submit_output`**, a tool the runtime adds whose arguments are the
-   step's output schema.
+   step's output schema, and, when the memory policy turns them on, the memory tools `recall_memory` and `remember`
+   ([06-memory.md](06-memory.md#memory-tools-during-a-task)).
 3. Run any tool calls, append results, repeat.
 4. Stop when the model calls `submit_output` with arguments that validate. If they don't validate, the error goes
    back to the model; after `limits.max_invalid_outputs` (default 2) the step fails.
@@ -178,7 +179,7 @@ For each element of a collection, the runtime:
 - assigns an `item_id` (stable for the life of the run),
 - records **lineage**: which step (and `for_each` index) produced it,
 - accepts an optional `memory_used: [memory_id, …]` from the model, which is checked against the memory items actually
-  loaded for the run (unknown ids are dropped and logged) and stored on the item's `run_items` row, not in the output.
+  loaded for the run, by `load_memory` or returned by `recall_memory` (unknown ids are dropped and logged), and stored on the item's `run_items` row, not in the output.
 
 Feedback, evals and the run inspector all work per item through these ids.
 

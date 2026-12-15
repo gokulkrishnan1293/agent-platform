@@ -51,7 +51,9 @@ scoring:
 - Choose: the agent draft (snapshot) or a version; one eval set; memory mode `off` (default) or `frozen` with a chosen
   scope snapshot.
 - The worker runs every case as a run in mode `eval` (concurrency configurable), then scores them.
-- Results: per case (score, diff, link to the run's trace) and per run (summary metrics). Eval runs never write memory.
+- Results: per case (score, diff, link to the run's trace) and per run (summary metrics). Eval runs never write
+  memory: `remember` is not offered, and with memory `frozen` `recall_memory` searches only the snapshot
+  ([06-memory.md](06-memory.md#memory-tools-during-a-task)).
 - **Compare:** any two eval runs on the same set, side by side: score deltas per case, cases that flipped, token and
   duration deltas.
 

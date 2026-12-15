@@ -17,7 +17,8 @@ application: it is what we build and measure the platform against, not what the 
 - Runtime: LangGraph graph built from the agent version; models through `langchain-litellm`; background worker;
   images in agent step inputs shown to the model.
 - Observability: an event per step, model call, tool call and memory read; live streaming; run inspector.
-- Memory: playground and application scopes; episodes, corrections, lessons, facts; delayed feedback.
+- Memory: playground and application scopes; episodes, corrections, lessons, facts; delayed feedback; agents that
+  search memory and write lessons during a task.
 - Evaluation: eval sets fed at any time, built-in and tool scorers, version comparison, publish gate.
 - Applications: built like agents, as a workflow of agent steps (each pinning an agent version) and tool steps,
   linear or parallel; draft → publish; their own memory per agent, feedback policies, a feedback API.
