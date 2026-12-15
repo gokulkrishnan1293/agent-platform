@@ -10,6 +10,7 @@ from platform_core.models import OktaTokenSource
 from platform_core.registry import RegisteredTool, ToolContext, ToolRegistry
 from platform_core.runtime.context import step_context
 from platform_core.runtime.loop import run_loop
+from platform_core.runtime.memory_tools import MemoryAccess
 from platform_core.runtime.state import StepFailure
 from platform_core.runtime.trace import Emit, Trace
 
@@ -25,6 +26,8 @@ class Runner:
     emit: Emit
     memory: list[dict[str, Any]] = field(default_factory=list)
     """Items `load_memory` recalled for this run; restored from the checkpoint on resume."""
+    memory_access: MemoryAccess | None = None
+    """The memory tools for this run; None when none is offered."""
 
     def lookup(self, ref: ToolRef) -> RegisteredTool:
         tool = self.registry.get(ref.name, ref.version)
@@ -62,7 +65,7 @@ class Runner:
         tools = {ref.name: self.lookup(ref) for ref in step.tools or []}
         collections = item_collections(self.definition.output_schema)
         skill = self.skills[step.id]
-        start = step_context(step, args, skill["body"], self.memory, collections)
+        start = step_context(step, args, skill["body"], self.memory, collections, self.memory_access)
         async with asyncio.timeout(step.limits.timeout_s if step.limits else None):
             return await run_loop(
                 step,

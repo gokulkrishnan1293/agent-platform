@@ -48,10 +48,10 @@ streamed. OpenAPI is generated and the UI's API client is generated from it.
 
 | Method | Path | Does |
 |---|---|---|
-| GET | `/agents/{name}/memory` | Playground memory, filterable by kind and status; `GET /memory/{id}` for one item with provenance and reviews |
+| GET | `/agents/{name}/memory` | Playground memory, filterable by kind, status and `written_by` (`agent` for lessons the agent wrote with `remember`); `GET /memory/{id}` for one item with provenance and reviews |
 | GET | `/applications/{app}/agents/{name}/memory` | Application memory, filterable like the playground's |
 | POST | `/memory/{id}/approve` · `/retire` · `/address` | Reviewer actions |
-| PATCH | `/memory/{id}` | Edit text of a lesson or fact |
+| PATCH | `/memory/{id}` | Edit text of a lesson or fact (also how a reviewer adopts one of its proposed wordings) |
 | POST | `/memory` | Write a lesson or fact by hand: `{agent, application?, kind, text, keys?}`; with `application`, into that application's scope (a live version must have run the agent). `422 identifier_found` if the text fails the identifier check |
 | POST | `/agents/{name}/memory/reset` | Clear playground memory |
 

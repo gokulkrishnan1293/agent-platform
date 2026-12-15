@@ -57,4 +57,26 @@ class MemoryReadItem(OpenContract):
 class MemoryReadData(OpenContract):
     scope: str
     source: Literal["load_memory", "recall_memory"] | None = None
+    query: Annotated[str, Field(max_length=200)] | None = None
+    """`recall_memory` only."""
     items: list[MemoryReadItem]
+
+
+class MemoryWriteItem(OpenContract):
+    memory_id: Id
+    kind: str | None = None
+
+
+class MemoryWriteData(OpenContract):
+    scope: str
+    source: Literal["write_episode", "feedback_job", "promotion_job", "remember"] | None = None
+    items: list[MemoryWriteItem]
+    result: Literal["saved", "supported", "already_known", "rejected"] | None = None
+    """`remember` only."""
+    text: Annotated[str, Field(max_length=300)] | None = None
+    """What the agent asked to remember; left out when the identifier check rejected it."""
+    reason: (
+        Literal["retired", "given_to_this_run", "same_case", "identifier_found", "limit_reached"] | None
+    ) = None
+    matched_by: Literal["same_as", "hash", "similar"] | None = None
+    similarity: Annotated[float, Field(ge=0, le=1)] | None = None

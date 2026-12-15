@@ -4,6 +4,8 @@ from platform_core.definitions.runs.event_data import (
     ContextBreakdown,
     MemoryReadData,
     MemoryReadItem,
+    MemoryWriteData,
+    MemoryWriteItem,
     ModelCallData,
     ToolCallData,
 )
@@ -18,6 +20,8 @@ __all__ = [
     "MemoryMode",
     "MemoryReadData",
     "MemoryReadItem",
+    "MemoryWriteData",
+    "MemoryWriteItem",
     "ModelCallData",
     "Run",
     "RunChild",

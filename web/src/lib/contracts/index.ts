@@ -4,6 +4,8 @@ export type {
   JsonSchema,
   MemoryPolicy,
   ModelSettings,
+  RecallTool,
+  RememberTool,
   SkillRef,
   Step,
   StepLimits,

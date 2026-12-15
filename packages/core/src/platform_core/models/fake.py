@@ -36,29 +36,57 @@ def sample(schema: dict[str, Any], values: dict[str, Any]) -> Any:
             return "sample"
 
 
+MEMORY_TOOLS = ("recall_memory", "remember")
+
+
+def _memory_call(messages: list[BaseMessage], tools: list[dict[str, Any]], values: dict[str, Any]) -> Any:
+    """Recall once, then remember once, before the other tools (docs/06-memory.md#fake-mode)."""
+    offered = {t["function"]["name"] for t in tools}
+    called = {c["name"] for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
+    if "recall_memory" in offered and "recall_memory" not in called:
+        words = [*values, *(str(v) for v in values.values() if isinstance(v, str | int | float))]
+        query = " ".join(words)
+        return "recall_memory", {"query": (query or "task")[:200]}
+    if "remember" in offered and "remember" not in called:
+        field = next(iter(json.loads(str(messages[1].content))), "input")
+        return "remember", {"text": f"Lesson about {field}.", "kind": "lesson"}
+    return None
+
+
 def reply(messages: list[BaseMessage], tools: list[dict[str, Any]]) -> AIMessage:
     values = json.loads(str(messages[1].content))
+    inputs = dict(values)
     cited = re.findall(r"^- \[(mem_\w+)\]", str(messages[0].content), re.MULTILINE)
-    if cited:
-        values["memory_used"] = cited
     for value in list(values.values()):
         if isinstance(value, dict):
             values.update(value)
     for message in messages:
         if isinstance(message, ToolMessage):
             result = json.loads(str(message.content))
-            if isinstance(result, dict):
+            if message.name == "recall_memory":
+                cited += [item["id"] for item in result.get("items", [])]
+            elif message.name not in MEMORY_TOOLS and isinstance(result, dict):
                 values.update(result)
+    if cited:
+        values["memory_used"] = list(dict.fromkeys(cited))
+    memory = _memory_call(messages, tools, inputs)
+    if memory:
+        name, args = memory
+        return _call(name, args, len(messages))
+    regular = [t for t in tools[:-1] if t["function"]["name"] not in MEMORY_TOOLS]
+    used = {c["name"] for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
     chosen = tools[-1]["function"]
-    if len(messages) == 2:
-        for tool in tools[:-1]:
+    if not used & {t["function"]["name"] for t in regular}:
+        for tool in regular:
             fn = tool["function"]
             if all(key in values for key in fn["parameters"].get("required", [])):
                 chosen = fn
                 break
-    args = sample(chosen["parameters"], values)
-    name = chosen["name"]
+    return _call(chosen["name"], sample(chosen["parameters"], values), len(messages))
+
+
+def _call(name: str, args: Any, turn: int) -> AIMessage:
     return AIMessage(
         content=f"Offline simulation · {name}",
-        tool_calls=[{"name": name, "args": args, "id": f"call_{len(messages)}", "type": "tool_call"}],
+        tool_calls=[{"name": name, "args": args, "id": f"call_{turn}", "type": "tool_call"}],
     )

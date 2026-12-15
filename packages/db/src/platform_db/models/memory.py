@@ -29,6 +29,10 @@ class Memory(Base):
             "kind",
             "signature",
         ),
+        Index("ix_memories_agent_id_application_id_text_hash", "agent_id", "application_id", "text_hash"),
+        Index(
+            "ix_memories_text_trgm", "text", postgresql_using="gin", postgresql_ops={"text": "gin_trgm_ops"}
+        ),
     )
 
     id: Mapped[TextId]
@@ -51,6 +55,8 @@ class Memory(Base):
     agent_version: Mapped[str] = mapped_column(Text)
     skill_versions: Mapped[list[Any]] = mapped_column(JSONB, server_default="[]")
     addressed_by_version: Mapped[str | None] = mapped_column(Text)
+    text_hash: Mapped[str | None] = mapped_column(Text)
+    """sha256 of the folded text, for lessons and facts: how `remember` finds exact repeats."""
     flag: Mapped[str | None] = mapped_column(Text)
     """Why a person should look again (e.g. a lesson demoted for hurting more than helping)."""
     created_at: Mapped[CreatedAt]

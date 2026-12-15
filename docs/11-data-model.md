@@ -60,7 +60,7 @@ LangGraph's checkpoint tables are created by `langgraph-checkpoint-postgres` in 
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `memories` | `id`, `scope_kind` (`playground`/`application`), `agent_id`, `application_id`, `kind`, `status`, `text`, `body`, `keys`, `signature`, `case_key`, `case_count`, `confidence`, `helped`, `hurt`, `uses`, `provenance`, `agent_version`, `skill_versions`, `created_at`, `updated_at`, `expires_at`, `tsv` (generated) | GIN on `tsv` (`simple` config) and `keys`. Index (`agent_id`, `application_id`, `kind`, `signature`). `case_key` on corrections, `case_count` on promoted lessons. `embedding vector(n)` added in a later migration. |
+| `memories` | `id`, `scope_kind` (`playground`/`application`), `agent_id`, `application_id`, `kind`, `status`, `text`, `body`, `keys`, `signature`, `case_key`, `case_count`, `confidence`, `helped`, `hurt`, `uses`, `provenance`, `agent_version`, `skill_versions`, `text_hash`, `created_at`, `updated_at`, `expires_at`, `tsv` (generated) | GIN on `tsv` (`simple` config) and `keys`; GIN trigram (`gin_trgm_ops`) on `text`. Index (`agent_id`, `application_id`, `kind`, `signature`); index (`agent_id`, `application_id`, `text_hash`). `case_key` on corrections, `case_count` on promoted and agent-written lessons. `text_hash` is the sha256 of the normalised text ([06-memory.md](06-memory.md#remembertext-kind-same_as)). `embedding vector(n)` added in a later migration. |
 | `episodes` | `memory_id` (PK, FK), `run_id`, `case_key`, `review_status`, `review_due_at`, `outcome_counts` | Extends `memories` where `kind = 'episode'`. |
 | `feedback` | `id`, `application_id` (null for playground), `agent_id`, `case_key`, `run_id`, `revision`, `final_answer`, `mapped_answer`, `source`, `status`, `error`, `received_at`, `processed_at` | Unique (`run_id`, `revision`). |
 | `feedback_items` | `feedback_id`, `run_id`, `item_id` (null for missed), `collection`, `outcome`, `changed_fields`, `final_value` | |
@@ -100,3 +100,5 @@ There is no authentication in phase 1 ([12-api.md](12-api.md#auth)).
    per pinned agent (contracts built from the agents'), and makes it live. Arrives in slice 8.
 8. `0008_archive`: `applications.archived_at`; the unique constraints on `agents.name` and `applications.name`
    become partial unique indexes over rows whose `archived_at` is null. Arrives in slice 8 (delete).
+9. `0009_memory_tools`: the `pg_trgm` extension; `memories.text_hash`, backfilled for existing lessons and facts; the
+   trigram index on `memories.text` and the index on `text_hash`. Arrives in slice 11.

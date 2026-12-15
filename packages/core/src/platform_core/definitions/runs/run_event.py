@@ -5,7 +5,12 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, model_validator
 
 from platform_core.definitions.common import BlobRef, Contract, Id, Timestamp
-from platform_core.definitions.runs.event_data import MemoryReadData, ModelCallData, ToolCallData
+from platform_core.definitions.runs.event_data import (
+    MemoryReadData,
+    MemoryWriteData,
+    ModelCallData,
+    ToolCallData,
+)
 
 EventKind = Literal[
     "run_started",
@@ -25,6 +30,7 @@ TYPED_DATA: dict[str, type[Contract]] = {
     "model_call": ModelCallData,
     "tool_call": ToolCallData,
     "memory_read": MemoryReadData,
+    "memory_write": MemoryWriteData,
 }
 """Kinds whose `data` has a fixed shape; other kinds carry free-form data."""
 

@@ -41,7 +41,7 @@
         "case_keys": { "type": "array", "items": { "type": "string" } },
         "feedback_ids": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
         "source_memory_ids": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" }, "description": "For promoted lessons and facts." },
-        "written_by": { "enum": ["write_episode", "feedback_job", "promotion_job", "person"] },
+        "written_by": { "enum": ["write_episode", "feedback_job", "promotion_job", "person", "agent"] },
         "author": { "type": "string" }
       }
     },
@@ -58,6 +58,10 @@
     {
       "if": { "properties": { "kind": { "const": "correction" } } },
       "then": { "properties": { "body": { "$ref": "#/$defs/correction_body" } } }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["lesson", "fact"] } } },
+      "then": { "properties": { "body": { "$ref": "#/$defs/lesson_body" } } }
     }
   ],
   "$defs": {
@@ -73,6 +77,26 @@
         "review_status": { "enum": ["awaiting_feedback", "reviewed", "unreviewed"] },
         "review_due_at": { "$ref": "common.schema.json#/$defs/timestamp" },
         "outcome_counts": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    },
+    "lesson_body": {
+      "type": "object",
+      "description": "Lessons and facts. All fields optional; set for items written by the agent with remember.",
+      "properties": {
+        "producer_step": { "type": "string", "description": "The agent step that wrote it." },
+        "proposed_texts": {
+          "type": "array",
+          "maxItems": 5,
+          "description": "Other wordings from runs that supported it, newest first, for a reviewer to adopt.",
+          "items": {
+            "type": "object",
+            "required": ["text", "run_id"],
+            "properties": {
+              "text": { "type": "string", "maxLength": 300 },
+              "run_id": { "$ref": "common.schema.json#/$defs/id" }
+            }
+          }
+        }
       }
     },
     "correction_body": {

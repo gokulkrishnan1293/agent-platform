@@ -13,5 +13,5 @@ class Provenance(OpenContract):
     feedback_ids: list[Id] | None = None
     source_memory_ids: list[Id] | None = None
     """For promoted lessons and facts."""
-    written_by: Literal["write_episode", "feedback_job", "promotion_job", "person"] | None = None
+    written_by: Literal["write_episode", "feedback_job", "promotion_job", "person", "agent"] | None = None
     author: str | None = None

@@ -1,4 +1,4 @@
-"""Listing one scope's memory items, newest first, filtered by kind and status."""
+"""Listing one scope's memory items, newest first, filtered by kind, status and who wrote them."""
 
 from typing import Any
 
@@ -11,10 +11,11 @@ from platform_db.repositories.memory import Scope
 
 
 def browse_scope(
-    db: Session, scope: Scope, kind: str | None, status: str | None, limit: int
+    db: Session, scope: Scope, kind: str | None, status: str | None, limit: int, written_by: str | None = None
 ) -> list[dict[str, Any]]:
     query = select(Memory).where(scope.where())
-    for column, value in ((Memory.kind, kind), (Memory.status, status)):
+    author = Memory.provenance["written_by"].astext
+    for column, value in ((Memory.kind, kind), (Memory.status, status), (author, written_by)):
         if value:
             query = query.where(column == value)
     items = db.scalars(query.order_by(Memory.created_at.desc(), Memory.id.desc()).limit(min(limit, 500)))

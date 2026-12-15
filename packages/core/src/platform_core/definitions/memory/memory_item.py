@@ -5,13 +5,18 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, model_validator
 
 from platform_core.definitions.common import Contract, Id, Semver, Timestamp
-from platform_core.definitions.memory.bodies import CorrectionBody, EpisodeBody
+from platform_core.definitions.memory.bodies import CorrectionBody, EpisodeBody, LessonBody
 from platform_core.definitions.memory.provenance import Provenance
 from platform_core.definitions.memory.scope import MemoryScope
 
 MemoryKind = Literal["episode", "correction", "lesson", "fact"]
 MemoryStatus = Literal["candidate", "active", "addressed", "retired", "expired"]
-TYPED_BODIES: dict[str, type[Contract]] = {"episode": EpisodeBody, "correction": CorrectionBody}
+TYPED_BODIES: dict[str, type[Contract]] = {
+    "episode": EpisodeBody,
+    "correction": CorrectionBody,
+    "lesson": LessonBody,
+    "fact": LessonBody,
+}
 Count = Annotated[int, Field(ge=0)]
 
 

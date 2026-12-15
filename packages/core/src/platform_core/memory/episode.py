@@ -35,6 +35,7 @@ def episode_body(events: list[Event], output: Any, usage: dict[str, Any] | None)
     tools: dict[str, Counter[str]] = defaultdict(Counter)
     turns: Counter[str] = Counter()
     invalid: Counter[str] = Counter()
+    recovered: set[str] = set()
     leaves = _leaves(output)
     fetched = []
     for event in events:
@@ -45,12 +46,16 @@ def episode_body(events: list[Event], output: Any, usage: dict[str, Any] | None)
                 fetched.append(_fetch(event, leaves))
         elif event.kind == "model_call":
             turns[step] += 1
-        elif event.kind == "validation" and event.data.get("passed") is False and step:
-            invalid[step] += 1
+        elif event.kind == "validation" and step:
+            if event.data.get("passed") is False:
+                invalid[step] += 1
+            elif invalid[step]:
+                recovered.add(step)
     order = list(dict.fromkeys(e.step_id for e in events if e.kind == "step_started" and e.step_id))
     steps = [dict(step_id=s, tool_calls=dict(tools[s]), turns=turns[s]) for s in order]
-    retries = [dict(step_id=s, changed_result=True) for s in invalid]
+    retries = [dict(step_id=s, changed_result=s in recovered) for s in invalid]
     unique = list({f["ref"]: f for f in fetched}.values())[:50]
+    # Episodes are written for succeeded runs only, so the run output passed validation.
     body = dict(steps=steps, fetched=unique, retries=retries, validation_passed=True)
     return body | ({"usage": usage} if usage else {})
 

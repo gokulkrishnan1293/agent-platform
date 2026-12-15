@@ -79,7 +79,9 @@
     "max_items": 6,
     "write_episodes": true,
     "promote_after": 3,
-    "auto_activate": false
+    "auto_activate": false,
+    "recall_tool": { "enabled": true, "max_calls": 3, "max_items": 5 },
+    "remember_tool": { "enabled": true, "max_writes": 2, "activate_after": 3 }
   },
   "limits": { "max_tokens": 400000, "timeout_s": 900 },
   "eval_gate": { "eval_set": "reader-golden", "min": { "field_accuracy.pages": 0.9 }, "no_worse_than_published": true }

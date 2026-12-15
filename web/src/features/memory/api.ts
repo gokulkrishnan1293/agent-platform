@@ -11,7 +11,8 @@ const scopePath = ({ agent, application }: MemoryScope) =>
     : agentPath(agent);
 const itemPath = (id: string) => '/memory/' + encodeURIComponent(id);
 
-export const listMemory = (scope: MemoryScope, filters: { kind?: string; status?: string }) => {
+export type MemoryFilters = { kind?: string; status?: string; written_by?: string };
+export const listMemory = (scope: MemoryScope, filters: MemoryFilters) => {
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
   return apiGet<MemoryItem[]>(scopePath(scope) + (query.size ? '?' + query.toString() : ''));
 };

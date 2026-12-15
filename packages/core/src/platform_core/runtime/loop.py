@@ -13,12 +13,9 @@ from platform_core.models import OktaTokenSource, make_chat_model
 from platform_core.registry import RegisteredTool, ToolContext
 from platform_core.runtime.callback import ModelTrace, breakdown
 from platform_core.runtime.context import PREAMBLE, StepContext
+from platform_core.runtime.loop_tools import function
 from platform_core.runtime.state import StepFailure
 from platform_core.runtime.trace import Trace
-
-
-def function(name: str, description: str, schema: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "function", "function": dict(name=name, description=description, parameters=schema)}
 
 
 async def run_loop(
@@ -35,6 +32,7 @@ async def run_loop(
     limits = step.limits or StepLimits()
     messages = list(start.messages)
     specs = [function(t.name, t.description, t.input_model.model_json_schema()) for t in tools.values()]
+    specs.extend(start.memory.specs() if start.memory else [])
     specs.append(function("submit_output", "Submit the final structured output", start.submit_schema))
     used = calls = invalid = 0
     for turn in range(1, limits.max_turns + 1):
@@ -71,6 +69,8 @@ async def run_loop(
                 if invalid >= limits.max_invalid_outputs:
                     raise StepFailure("invalid_output", error.message)
                 result = {"error": error.message}
+            elif start.memory and start.memory.handles(name):
+                result = await start.memory.call(name, params, child)
             else:
                 calls += 1
                 if calls > limits.max_tool_calls:
@@ -81,5 +81,7 @@ async def run_loop(
                     result = await child.tool(tools[name], params, ctx, "model")
                 except StepFailure as failed:
                     result = {"error": str(failed)}
-            messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"] or name))
+            messages.append(
+                ToolMessage(content=json.dumps(result), tool_call_id=call["id"] or name, name=name)
+            )
     raise StepFailure("limit_exceeded", "Turn limit exceeded")

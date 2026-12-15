@@ -9,6 +9,7 @@ from platform_core.memory.prompt import memory_section
 from platform_core.memory.settings import CollectionSettings, effective_settings
 from platform_core.memory.signature import correction_signature, match_values
 from platform_core.memory.terms import search_terms, task_keys
+from platform_core.memory.text_hash import text_hash
 from platform_core.memory.texts import correction_text, lesson_text
 
 __all__ = [
@@ -29,5 +30,6 @@ __all__ = [
     "search_terms",
     "take_citations",
     "task_keys",
+    "text_hash",
     "with_citations",
 ]

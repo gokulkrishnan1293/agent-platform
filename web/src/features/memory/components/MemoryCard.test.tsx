@@ -47,3 +47,20 @@ test('episodes are read-only', () => {
   expect(screen.queryByText('Retire')).toBeNull();
   expect(screen.queryByText('Edit')).toBeNull();
 });
+
+test('a lesson the agent wrote is marked, and a proposed wording can be adopted', () => {
+  const use = vi.fn();
+  const proposed = [{ text: 'Read the page map first.', run_id: 'run_2' }];
+  const written = item({
+    provenance: { agent_version: 'draft', written_by: 'agent' },
+    body: { proposed_texts: proposed },
+  });
+  render(
+    <MemoryRouter>
+      <MemoryCard item={written} onUseWording={use} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText('written by the agent')).toBeTruthy();
+  fireEvent.click(screen.getByText('Use this wording'));
+  expect(use).toHaveBeenCalledWith('Read the page map first.');
+});

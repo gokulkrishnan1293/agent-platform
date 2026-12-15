@@ -5,13 +5,14 @@ import {
   resetMemory,
   reviewMemory,
   writeMemory,
+  type MemoryFilters,
   type MemoryScope,
   type ReviewAction,
 } from '../api';
 
 const key = ({ agent, application }: MemoryScope) => ['memory', agent, application ?? 'playground'];
 
-export function useMemoryList(scope: MemoryScope, filters: { kind?: string; status?: string } = {}) {
+export function useMemoryList(scope: MemoryScope, filters: MemoryFilters = {}) {
   return useQuery({ queryKey: [...key(scope), filters], queryFn: () => listMemory(scope, filters) });
 }
 

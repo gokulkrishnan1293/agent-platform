@@ -18,7 +18,8 @@ class Recalled:
     score: float
 
 
-def _query(terms: list[str]) -> Any:
+def any_term(terms: list[str]) -> Any:
+    """A tsquery matching any of the terms (`simple` configuration, so codes stay whole)."""
     queries = [func.plainto_tsquery("simple", term) for term in terms]
     combined = queries[0]
     for query in queries[1:]:
@@ -47,7 +48,7 @@ def recall(
     if keys is not None:
         query = query.where(Memory.keys.contained_by(cast(keys, JSONB)))
     if terms:
-        search = _query(terms)
+        search = any_term(terms)
         score = func.ts_rank(Memory.tsv, search)
         query = query.where(Memory.tsv.op("@@")(search))
     query = query.add_columns(score).order_by(

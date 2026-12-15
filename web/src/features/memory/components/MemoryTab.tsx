@@ -8,6 +8,13 @@ import { TextDialog } from './TextDialog';
 
 const KINDS = ['', 'lesson', 'fact', 'correction', 'episode'];
 const STATUSES = ['', 'candidate', 'active', 'addressed', 'retired', 'expired'];
+const AUTHORS = ['', 'agent', 'person', 'promotion_job', 'feedback_job', 'write_episode'];
+const WRITERS = {
+  '': 'anyone',
+  promotion_job: 'promotion',
+  feedback_job: 'feedback',
+  write_episode: 'episode',
+};
 
 type Props = {
   agent: string;
@@ -22,10 +29,11 @@ export function MemoryTab({ agent, application, choices = [] }: Props) {
   const [chosen, setChosen] = useState(application ?? '');
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
+  const [author, setAuthor] = useState('');
   const [writing, setWriting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const scope = { agent, application: chosen || undefined };
-  const list = useMemoryList(scope, { kind, status });
+  const list = useMemoryList(scope, { kind, status, written_by: author });
   const { write } = useMemoryChange(scope);
   return (
     <Panel>
@@ -49,6 +57,7 @@ export function MemoryTab({ agent, application, choices = [] }: Props) {
         )}
         <Choice label="Kind" value={kind} options={KINDS} onChange={setKind} />
         <Choice label="Status" value={status} options={STATUSES} onChange={setStatus} />
+        <Choice label="Written by" value={author} options={AUTHORS} names={WRITERS} onChange={setAuthor} />
         <Button variant="primary" onClick={() => setWriting(true)}>
           Write lesson
         </Button>

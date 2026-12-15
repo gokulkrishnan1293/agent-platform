@@ -61,8 +61,8 @@ runtime, never by tool or skill authors (tools may add `log` events through `Too
 | `step_started`, `step_finished` | Each step (each `for_each` element has its own `item_index`) | step id, type, duration, output ref; `child_run_id` on workflow agent steps |
 | `model_call` | Each model call | model, tokens in/out, latency, cost (if the proxy reports it), skill sha256, **context breakdown**, images in the context, tool calls requested, decision summary, **reasoning** |
 | `tool_call` | Each tool call, from a tool step or from a model | tool name and exact version, args ref, result ref, status, duration, called_by (`step` / `model`) |
-| `memory_read` | `load_memory` and `recall_memory` | items with rank and score |
-| `memory_write` | `write_episode`, feedback job | item ids, kind |
+| `memory_read` | `load_memory` and `recall_memory` | source, query (`recall_memory`), items with rank and score |
+| `memory_write` | `write_episode`, feedback job, `remember` | source, item ids, kind; for `remember` the result (`saved`, `supported`, `already_known`, `rejected`), reason and how it matched |
 | `validation` | Output validation | passed, errors |
 | `log` | Tool-written messages | level, message |
 | `error` | Any failure | code, message |

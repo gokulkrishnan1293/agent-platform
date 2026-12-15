@@ -1,14 +1,17 @@
 import { Pill } from '../../ui';
 import type { Data } from './api';
 
-/** The items `load_memory` gave a run, with their rank and whether the output then cited them. */
+/** The items `load_memory` or `recall_memory` gave a run, with their rank and whether the output cited them. */
 export function MemoryLoaded({ data, cited }: { data: Data; cited: Set<string> }) {
   const items = data.items ?? [];
+  const searched = data.source === 'recall_memory';
   return (
     <section className="space-y-2 text-xs">
       <h4 className="font-semibold">
-        Memory loaded · {data.scope} · {items.length} item{items.length === 1 ? '' : 's'}
+        {searched ? 'Memory searched' : 'Memory loaded'} · {data.scope} · {items.length} item
+        {items.length === 1 ? '' : 's'}
       </h4>
+      {searched && <p className="font-mono break-words">“{data.query}”</p>}
       {!items.length && <p className="text-muted">Nothing in this scope matched the run.</p>}
       <ol className="space-y-1">
         {items.map((item) => (

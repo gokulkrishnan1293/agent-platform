@@ -24,3 +24,4 @@ that names the one it supersedes; the old record's status changes to "Superseded
 | [0017](0017-images-to-the-model.md) | Agent steps show images in their inputs to the model: blob references with an image type, sent as `image_url` parts through the proxy | Accepted |
 | [0018](0018-ui-workspace.md) | One workspace: a left menu, full-height object pages shared by agents and applications, light canvases, a split run inspector | Accepted |
 | [0019](0019-reasoning-and-streaming.md) | Agent steps can reason through a model setting; reasoning is kept on `model_call` events; model output streams as unstored deltas the inspector and consuming systems may read | Accepted |
+| [0020](0020-memory-tools.md) | Agent steps can search memory (`recall_memory`) and write lessons (`remember`) during a task; writes are deduplicated, count distinct cases, and start as candidates | Accepted |

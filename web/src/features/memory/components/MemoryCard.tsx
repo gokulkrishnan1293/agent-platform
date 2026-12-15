@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Pill, type PillTone } from '../../../ui';
 import type { ReviewAction } from '../api';
 import type { MemoryItem } from '../types';
+import { ProposedWordings } from './ProposedWordings';
 
 const STATUS: Record<string, PillTone> = { candidate: 'warn', active: 'good', retired: 'neutral' };
 
@@ -11,11 +12,12 @@ type Props = {
   busy?: boolean;
   onReview?: (action: ReviewAction) => void;
   onEdit?: () => void;
+  onUseWording?: (text: string) => void;
   extra?: ReactNode;
 };
 
 /** One memory item: kind, status, text, keys, counters, provenance and the actions its state allows. */
-export function MemoryCard({ item, busy, onReview, onEdit, extra }: Props) {
+export function MemoryCard({ item, busy, onReview, onEdit, onUseWording, extra }: Props) {
   const editable = item.kind === 'lesson' || item.kind === 'fact';
   const runs = item.provenance.run_ids ?? [];
   return (
@@ -23,6 +25,7 @@ export function MemoryCard({ item, busy, onReview, onEdit, extra }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="memory">{item.kind}</Pill>
         <Pill tone={STATUS[item.status] ?? 'neutral'}>{item.status}</Pill>
+        {item.provenance.written_by === 'agent' && <Pill>written by the agent</Pill>}
         {item.flag && <Pill tone="warn">{item.flag}</Pill>}
         <span className="ml-auto font-mono text-xs text-muted">{item.id.slice(-8)}</span>
       </div>
@@ -41,6 +44,7 @@ export function MemoryCard({ item, busy, onReview, onEdit, extra }: Props) {
         <span>from {item.provenance.agent_version}</span>
         <span>{new Date(item.created_at).toLocaleString()}</span>
       </div>
+      <ProposedWordings item={item} busy={busy} onUse={onUseWording} />
       {runs.length > 0 && (
         <p className="flex flex-wrap gap-2 text-xs">
           {runs.slice(0, 5).map((id) => (
