@@ -73,4 +73,5 @@ not marked `db` (their runners cannot host the Postgres container). To keep it t
 - No POSIX-only calls (`SIGKILL`, `loop.add_signal_handler` without a fallback, `fork`). To end a process
   abruptly in a test, use `os._exit`.
 - Async database code runs on `platform_db.event_loop.loop_factory()`, because psycopg cannot use Windows' default
-  loop. The root `conftest.py` does this for tests.
+  loop. The root `conftest.py` does this for tests, and the API is served with
+  `uvicorn --loop platform_api.server_loop:new_loop` (uvloop stays on where uvicorn would use it).
